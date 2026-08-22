@@ -3,14 +3,17 @@
   "short_name": "Lounge Admin",
   "description": "Digital Menu & Order Management System",
   "start_url": "/admin",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#030406",
   "theme_color": "#030406",
+  "orientation": "portrait",
   "icons": [
     {
-      "src": "/icon.png",
+      "src": "/icon",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
