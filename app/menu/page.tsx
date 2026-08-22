@@ -105,14 +105,33 @@ export default function CustomerMenuView() {
   });
 
   return (
-    <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-28">
-      <header className="py-8 text-center border-b border-neutral-900 bg-gradient-to-b from-[#0b0c12] to-[#030406]">
-        <span className="text-[10px] font-black tracking-[0.3em] uppercase text-amber-500/80 mb-1 block">
-          ✨ EXCLUSIVE EXPERIENCE ✨
-        </span>
-        <h1 className="text-2xl md:text-3xl font-black tracking-widest text-amber-400 uppercase">
-          LUXURY LOUNGE
-        </h1>
+    <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-28 overflow-x-hidden">
+      {/* Animated Header Section with Orbit */}
+      <header className="relative py-12 text-center border-b border-neutral-900 bg-gradient-to-b from-[#0b0c12] to-[#030406] overflow-hidden">
+        
+        {/* Orbital Gold Background Ring */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="relative w-64 h-64 sm:w-80 sm:h-80 rounded-full border border-amber-500/30 shadow-[0_0_50px_rgba(245,158,11,0.15)] animate-[spin_18s_linear_infinite] rotate-12 flex items-center justify-center">
+            {/* Inner Tilted Ring */}
+            <div className="absolute inset-2 rounded-full border border-dashed border-amber-400/20 rotate-45"></div>
+            {/* Glowing Orbit Nodes */}
+            <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_12px_#f59e0b]"></div>
+            <div className="absolute -bottom-1 left-1/3 w-2 h-2 bg-amber-300 rounded-full shadow-[0_0_8px_#f59e0b]"></div>
+          </div>
+        </div>
+
+        {/* Foreground Title Text */}
+        <div className="relative z-10 max-w-sm mx-auto px-4">
+          <span className="text-[10px] font-black tracking-[0.35em] uppercase text-amber-500/90 mb-2 block flex items-center justify-center gap-1.5">
+            <span>◆</span> EXCLUSIVE EXPERIENCE <span>◆</span>
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-[0.25em] text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 uppercase leading-none drop-shadow-md">
+            LUXURY
+          </h1>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-[0.25em] text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 uppercase mt-1 leading-none drop-shadow-md">
+            LOUNGE
+          </h1>
+        </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 mt-6">
@@ -132,7 +151,7 @@ export default function CustomerMenuView() {
           </button>
         </div>
 
-        {/* Categories & Small Search Bar on the Right */}
+        {/* Category Controls & Search Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {["ALL", "RESTAURANT", "BAR", "HOTEL"].map((cat) => (
