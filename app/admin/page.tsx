@@ -81,7 +81,7 @@ export default function AdminDashboard() {
   };
 
   const triggerOrderNotification = (tableNum: string) => {
-    setNewOrderAlert(⁠ 🔔 NEW ORDER RECEIVED FOR TABLE #${tableNum || "1"}! ⁠);
+    setNewOrderAlert(`🔔 NEW ORDER RECEIVED FOR TABLE #${tableNum || "1"}!`);
     playAlertSound();
     setTimeout(() => setNewOrderAlert(null), 8000);
   };
@@ -144,15 +144,12 @@ export default function AdminDashboard() {
   }, []);
 
   const updateOrderStatus = async (id: string, status: string) => {
-    // 1. Instantly reflect the status change in the UI
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
 
-    // 2. Push update to Supabase
     const { error } = await supabase.from("orders").update({ status }).eq("id", id);
 
     if (error) {
       console.error("Failed to update status in Supabase:", error.message);
-      // Fallback: reload state from server if update failed
       fetchAllData();
     }
   };
@@ -219,7 +216,7 @@ export default function AdminDashboard() {
 
   const downloadQrCode = async (format: "png" | "svg") => {
     const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(
-      ⁠ ${baseUrl}/menu/${selectedTable} ⁠
+      `${baseUrl}/menu/${selectedTable}`
     )}&color=f59e0b&bgcolor=0b0c12&format=${format}`;
 
     try {
@@ -229,7 +226,7 @@ export default function AdminDashboard() {
 
       const anchor = document.createElement("a");
       anchor.href = blobUrl;
-      anchor.download = ⁠ table-${selectedTable}-qr.${format === "png" ? "jpg" : "svg"} ⁠;
+      anchor.download = `table-${selectedTable}-qr.${format === "png" ? "jpg" : "svg"}`;
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
@@ -240,7 +237,7 @@ export default function AdminDashboard() {
   };
 
   const currentQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(
-    ⁠ ${baseUrl}/menu/${selectedTable} ⁠
+    `${baseUrl}/menu/${selectedTable}`
   )}&color=f59e0b&bgcolor=0b0c12`;
 
   return (
@@ -524,7 +521,7 @@ export default function AdminDashboard() {
               <div className="p-3 bg-[#030406] rounded-2xl border border-neutral-800">
                 <img
                   src={currentQrUrl}
-                  alt={⁠ Table ${selectedTable} QR ⁠}
+                  alt={`Table ${selectedTable} QR`}
                   className="w-48 h-48 rounded-xl object-contain"
                 />
               </div>
