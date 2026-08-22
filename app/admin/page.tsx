@@ -58,7 +58,6 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-[#030406] text-white p-4 sm:p-8 font-sans">
       <div className="max-w-5xl mx-auto">
-        {/* Navigation Bar with Customer Menu Preview Link */}
         <header className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-neutral-800">
           <div>
             <span className="text-[10px] font-black tracking-[0.3em] uppercase text-amber-500/80 block">
@@ -71,13 +70,6 @@ export default function AdminDashboard() {
 
           <div className="flex items-center gap-3">
             <Link
-              href="/menu"
-              target="_blank"
-              className="bg-[#12141e] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-lg"
-            >
-              👁️ Preview Customer Menu
-            </Link>
-            <Link
               href="/admin/menu"
               className="bg-amber-500 hover:bg-amber-400 text-black px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-[0_0_12px_rgba(245,158,11,0.3)]"
             >
@@ -86,7 +78,6 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        {/* Orders Feed */}
         <main>
           <h2 className="text-sm font-black uppercase tracking-widest text-neutral-400 mb-4">
             Live Customer Orders
