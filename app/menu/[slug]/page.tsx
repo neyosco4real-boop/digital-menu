@@ -33,6 +33,7 @@ export default function CustomerMenuView() {
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false);
@@ -94,10 +95,14 @@ export default function CustomerMenuView() {
     }
   };
 
-  const filteredItems =
-    activeCategory === "ALL"
-      ? menuItems
-      : menuItems.filter((i) => (i.category || "Restaurant").toUpperCase() === activeCategory);
+  const filteredItems = menuItems.filter((i) => {
+    const matchesCategory =
+      activeCategory === "ALL" || (i.category || "Restaurant").toUpperCase() === activeCategory;
+    const matchesSearch =
+      i.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (i.description && i.description.toLowerCase().includes(searchQuery.toLowerCase()));
+    return matchesCategory && matchesSearch;
+  });
 
   return (
     <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-28">
@@ -127,25 +132,51 @@ export default function CustomerMenuView() {
           </button>
         </div>
 
-        <div className="flex items-center justify-center gap-2 mb-8 overflow-x-auto pb-2">
-          {["ALL", "RESTAURANT", "BAR", "HOTEL"].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-5 py-2 rounded-xl text-xs font-black uppercase transition-all border ${
-                activeCategory === cat
-                  ? "bg-amber-500 text-black border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.3)]"
-                  : "bg-[#0b0c12] text-neutral-400 border-neutral-800"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+        {/* Categories & Small Search Bar on the Right */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {["ALL", "RESTAURANT", "BAR", "HOTEL"].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`px-4 py-1.5 rounded-xl text-xs font-black uppercase transition-all border ${
+                  activeCategory === cat
+                    ? "bg-amber-500 text-black border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.3)]"
+                    : "bg-[#0b0c12] text-neutral-400 border-neutral-800"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-36 sm:w-44 ml-auto">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500 text-[10px]">🔍</span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search..."
+              className="w-full bg-[#0b0c12] border border-neutral-800 rounded-xl py-1.5 pl-7 pr-6 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-500/60 transition-all"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white text-[10px]"
+              >
+                ✕
+              </button>
+            )}
+          </div>
         </div>
 
         {loading ? (
           <div className="text-center py-16 text-amber-500/70 text-xs font-black uppercase tracking-widest animate-pulse">
             Loading Luxury Menu...
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="text-center py-12 bg-[#0b0c12] border border-neutral-800 rounded-2xl text-neutral-500 text-xs font-bold uppercase tracking-widest">
+            {searchQuery ? `No items matching "${searchQuery}"` : "No items available in this category"}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
