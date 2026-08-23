@@ -42,7 +42,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
     fetchMenu();
   }, []);
 
-  // Guarantee Unique Categories
+  // Unique Categories
   const dbCategories = menuItems.map((item) => item.category).filter(Boolean);
   const defaultCategories = ["All", "Restaurant", "Bar", "Hotel"];
   const categories = Array.from(new Set([...defaultCategories, ...dbCategories]));
@@ -105,16 +105,20 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
         </div>
       )}
 
-      <div className="relative z-10 max-w-2xl mx-auto px-4 pt-6">
-        {/* Luxury Header Banner */}
-        <div className="text-center mb-6 relative">
-          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-amber-500 block mb-1">
-            Welcome To
-          </span>
-          <h1 className="text-2xl font-black tracking-tight text-white uppercase drop-shadow-[0_0_25px_rgba(245,158,11,0.2)]">
+      <div className="relative z-10 max-w-2xl mx-auto px-4 pt-8">
+        {/* Centered Header with Styled Fonts */}
+        <div className="text-center mb-8 relative">
+          <span className="text-[10px] font-black uppercase tracking-[0.4em] text-amber-500/80 block mb-1">
             LUXURY LOUNGE
+          </span>
+          <h1 className="text-3xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 uppercase drop-shadow-[0_0_20px_rgba(245,158,11,0.3)]">
+            OUR MENU
           </h1>
-          <div className="w-12 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent mx-auto mt-2" />
+          <div className="flex items-center justify-center gap-2 mt-2">
+            <div className="w-8 h-[1px] bg-gradient-to-r from-transparent to-amber-500/50" />
+            <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <div className="w-8 h-[1px] bg-gradient-to-l from-transparent to-amber-500/50" />
+          </div>
         </div>
 
         {/* Unified Category & Table Header Bar */}
