@@ -42,16 +42,23 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
     fetchMenu();
   }, []);
 
-  // Unique Categories
-  const dbCategories = menuItems.map((item) => item.category).filter(Boolean);
+  // Standardized unique categories logic
   const defaultCategories = ["All", "Restaurant", "Bar", "Hotel"];
-  const categories = Array.from(new Set([...defaultCategories, ...dbCategories]));
+  
+  // Clean database categories by trimming whitespace and capitalizing correctly
+  const cleanedDbCategories = menuItems
+    .map((item) => item.category?.trim())
+    .filter(Boolean)
+    .map((cat) => cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase());
+
+  // Merge default list with DB categories and deduct duplicates
+  const categories = Array.from(new Set([...defaultCategories, ...cleanedDbCategories]));
 
   const filteredItems =
     activeCategory === "All"
       ? menuItems
       : menuItems.filter(
-          (item) => item.category?.toLowerCase() === activeCategory.toLowerCase()
+          (item) => item.category?.trim().toLowerCase() === activeCategory.toLowerCase()
         );
 
   const addToCart = (item: MenuItem) => {
@@ -92,7 +99,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
 
   return (
     <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-28 relative overflow-hidden">
-      {/* Ambient Lighting & Orbit Animated Glow Effects */}
+      {/* Background Orbit Ambient Glow */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-amber-500/10 rounded-full blur-[120px] animate-pulse" />
         <div className="absolute top-1/4 -left-32 w-80 h-80 bg-amber-600/10 rounded-full blur-[100px]" />
@@ -106,7 +113,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
       )}
 
       <div className="relative z-10 max-w-2xl mx-auto px-4 pt-8">
-        {/* Centered Header with Styled Fonts */}
+        {/* Centered Luxury Header */}
         <div className="text-center mb-8 relative">
           <span className="text-[10px] font-black uppercase tracking-[0.4em] text-amber-500/80 block mb-1">
             LUXURY LOUNGE
@@ -121,15 +128,13 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
           </div>
         </div>
 
-        {/* Unified Category & Table Header Bar */}
+        {/* Clean Filter Navigation & Suite Indicator */}
         <div className="flex items-center gap-2 overflow-x-auto pb-3 no-scrollbar">
-          {/* Integrated Table/Suite Indicator */}
           <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap shrink-0 flex items-center gap-2 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
             Suite #{tableNumber}
           </span>
 
-          {/* Categories */}
           {categories.map((cat) => (
             <button
               key={cat}
@@ -145,7 +150,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
           ))}
         </div>
 
-        {/* Menu Items List */}
+        {/* Menu Items */}
         <div className="mt-4 space-y-4">
           {loading ? (
             <div className="text-center py-12 text-amber-500/70 text-xs font-black uppercase tracking-widest animate-pulse">
