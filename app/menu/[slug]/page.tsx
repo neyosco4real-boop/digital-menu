@@ -42,12 +42,17 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
     fetchMenu();
   }, []);
 
-  const categories = ["All", ...Array.from(new Set(menuItems.map((item) => item.category)))];
+  // Guarantee Unique Categories
+  const dbCategories = menuItems.map((item) => item.category).filter(Boolean);
+  const defaultCategories = ["All", "Restaurant", "Bar", "Hotel"];
+  const categories = Array.from(new Set([...defaultCategories, ...dbCategories]));
 
   const filteredItems =
     activeCategory === "All"
       ? menuItems
-      : menuItems.filter((item) => item.category === activeCategory);
+      : menuItems.filter(
+          (item) => item.category?.toLowerCase() === activeCategory.toLowerCase()
+        );
 
   const addToCart = (item: MenuItem) => {
     setCart((prev) => {
@@ -86,34 +91,49 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
   };
 
   return (
-    <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-28">
-      {/* Top Header Bar */}
-      <div className="sticky top-0 z-50 bg-[#0b0c12]/95 backdrop-blur-xl border-b border-neutral-800 px-4 py-3 flex items-center justify-between">
-        <span className="text-sm font-black uppercase text-amber-400 tracking-widest">
-          DIGITAL MENU
-        </span>
-        <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3 py-1 rounded-xl text-xs font-black uppercase">
-          Table #{tableNumber}
-        </span>
+    <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-28 relative overflow-hidden">
+      {/* Ambient Lighting & Orbit Animated Glow Effects */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-amber-500/10 rounded-full blur-[120px] animate-pulse" />
+        <div className="absolute top-1/4 -left-32 w-80 h-80 bg-amber-600/10 rounded-full blur-[100px]" />
+        <div className="absolute top-1/2 -right-32 w-80 h-80 bg-amber-400/10 rounded-full blur-[100px]" />
       </div>
 
       {orderSuccess && (
-        <div className="bg-emerald-500 text-black font-black text-xs uppercase tracking-widest text-center py-2.5 px-4 animate-bounce">
+        <div className="fixed top-0 left-0 right-0 z-50 bg-emerald-500 text-black font-black text-xs uppercase tracking-widest text-center py-2.5 px-4 animate-bounce">
           🎉 Your order has been placed successfully!
         </div>
       )}
 
-      <div className="max-w-2xl mx-auto px-4 mt-6">
-        {/* Categories */}
+      <div className="relative z-10 max-w-2xl mx-auto px-4 pt-6">
+        {/* Luxury Header Banner */}
+        <div className="text-center mb-6 relative">
+          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-amber-500 block mb-1">
+            Welcome To
+          </span>
+          <h1 className="text-2xl font-black tracking-tight text-white uppercase drop-shadow-[0_0_25px_rgba(245,158,11,0.2)]">
+            LUXURY LOUNGE
+          </h1>
+          <div className="w-12 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent mx-auto mt-2" />
+        </div>
+
+        {/* Unified Category & Table Header Bar */}
         <div className="flex items-center gap-2 overflow-x-auto pb-3 no-scrollbar">
+          {/* Integrated Table/Suite Indicator */}
+          <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap shrink-0 flex items-center gap-2 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+            Suite #{tableNumber}
+          </span>
+
+          {/* Categories */}
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
-                activeCategory === cat
-                  ? "bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.3)]"
-                  : "bg-[#0b0c12] text-neutral-400 border border-neutral-800"
+              className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all shrink-0 backdrop-blur-md ${
+                activeCategory.toLowerCase() === cat.toLowerCase()
+                  ? "bg-amber-500 text-black shadow-[0_0_15px_rgba(245,158,11,0.4)]"
+                  : "bg-[#0b0c12]/80 text-neutral-400 border border-neutral-800/80 hover:border-neutral-700"
               }`}
             >
               {cat}
@@ -122,20 +142,20 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
         </div>
 
         {/* Menu Items List */}
-        <div className="mt-6 space-y-4">
+        <div className="mt-4 space-y-4">
           {loading ? (
             <div className="text-center py-12 text-amber-500/70 text-xs font-black uppercase tracking-widest animate-pulse">
               Loading Menu...
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="text-center py-12 bg-[#0b0c12] border border-neutral-800 rounded-2xl text-neutral-500 text-xs font-bold uppercase tracking-widest">
+            <div className="text-center py-12 bg-[#0b0c12]/80 backdrop-blur-xl border border-neutral-800 rounded-2xl text-neutral-500 text-xs font-bold uppercase tracking-widest">
               No items found in this category
             </div>
           ) : (
             filteredItems.map((item) => (
               <div
                 key={item.id}
-                className="bg-[#0b0c12] border border-neutral-800 p-3.5 rounded-2xl flex items-center gap-4 shadow-xl"
+                className="bg-[#0b0c12]/80 backdrop-blur-xl border border-neutral-800/80 p-3.5 rounded-2xl flex items-center gap-4 shadow-xl hover:border-amber-500/30 transition-all"
               >
                 {item.image_url ? (
                   <img
@@ -163,7 +183,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
 
                 <button
                   onClick={() => addToCart(item)}
-                  className="bg-amber-500 hover:bg-amber-400 text-black px-3.5 py-2 rounded-xl text-xs font-black uppercase shrink-0 transition-all"
+                  className="bg-amber-500 hover:bg-amber-400 text-black px-3.5 py-2 rounded-xl text-xs font-black uppercase shrink-0 transition-all shadow-[0_0_10px_rgba(245,158,11,0.2)]"
                 >
                   + Add
                 </button>
@@ -195,7 +215,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
             <button
               onClick={handlePlaceOrder}
               disabled={isSubmitting}
-              className="bg-amber-500 hover:bg-amber-400 text-black px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              className="bg-amber-500 hover:bg-amber-400 text-black px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(245,158,11,0.3)]"
             >
               {isSubmitting ? "Sending..." : "Place Order →"}
             </button>
