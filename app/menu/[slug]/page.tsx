@@ -117,17 +117,52 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
       )}
 
       <div className="relative z-10 max-w-5xl mx-auto px-3 pt-6">
-        {/* Top Control Bar with Search Icon at Top Right */}
-        <div className="flex items-center justify-between gap-3 mb-4">
+        {/* Top Indicator */}
+        <div className="flex items-center justify-start mb-4">
           <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-xl text-[11px] font-black uppercase whitespace-nowrap flex items-center gap-1.5 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
             Suite #{tableNumber}
           </span>
+        </div>
 
-          {/* Search Bar */}
-          <div className="flex items-center justify-end flex-1 max-w-[180px] sm:max-w-xs">
+        {/* Centered Header */}
+        <div className="text-center mb-6 relative">
+          <span className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-500/80 block mb-0.5">
+            LUXURY LOUNGE
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 uppercase drop-shadow-[0_0_20px_rgba(245,158,11,0.3)]">
+            OUR MENU
+          </h1>
+          <div className="flex items-center justify-center gap-2 mt-1.5">
+            <div className="w-6 h-[1px] bg-gradient-to-r from-transparent to-amber-500/50" />
+            <div className="w-1 h-1 rounded-full bg-amber-500" />
+            <div className="w-6 h-[1px] bg-gradient-to-l from-transparent to-amber-500/50" />
+          </div>
+        </div>
+
+        {/* Navigation & Search Row */}
+        <div className="flex items-center justify-between gap-3 overflow-x-auto pb-2 no-scrollbar">
+          {/* Categories Horizontal Scroll */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase whitespace-nowrap transition-all shrink-0 backdrop-blur-md ${
+                  activeCategory.toLowerCase() === cat.toLowerCase()
+                    ? "bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]"
+                    : "bg-[#0b0c12]/80 text-neutral-400 border border-neutral-800/80 hover:border-neutral-700"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Inline Right Search Control */}
+          <div className="shrink-0 ml-auto">
             {isSearchOpen ? (
-              <div className="flex items-center gap-1.5 w-full bg-[#0b0c12]/90 border border-amber-500/50 rounded-xl px-2.5 py-1 backdrop-blur-md transition-all">
+              <div className="flex items-center gap-1.5 bg-[#0b0c12]/90 border border-amber-500/50 rounded-xl px-2.5 py-1 backdrop-blur-md transition-all w-36 sm:w-48">
                 <span className="text-amber-500 text-xs">🔍</span>
                 <input
                   type="text"
@@ -150,45 +185,13 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
             ) : (
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="bg-[#0b0c12]/80 hover:bg-[#0b0c12] border border-neutral-800 hover:border-amber-500/50 px-3 py-1.5 rounded-xl text-neutral-300 hover:text-amber-400 backdrop-blur-md transition-all flex items-center gap-1.5 text-xs font-bold uppercase"
+                className="bg-[#0b0c12]/80 hover:bg-[#0b0c12] border border-neutral-800 hover:border-amber-500/50 px-3 py-1.5 rounded-xl text-neutral-300 hover:text-amber-400 backdrop-blur-md transition-all flex items-center gap-1.5 text-[11px] font-bold uppercase whitespace-nowrap"
               >
                 <span>🔍</span>
-                <span>Search</span>
+                <span className="hidden sm:inline">Search</span>
               </button>
             )}
           </div>
-        </div>
-
-        {/* Centered Header */}
-        <div className="text-center mb-6 relative">
-          <span className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-500/80 block mb-0.5">
-            LUXURY LOUNGE
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 uppercase drop-shadow-[0_0_20px_rgba(245,158,11,0.3)]">
-            OUR MENU
-          </h1>
-          <div className="flex items-center justify-center gap-2 mt-1.5">
-            <div className="w-6 h-[1px] bg-gradient-to-r from-transparent to-amber-500/50" />
-            <div className="w-1 h-1 rounded-full bg-amber-500" />
-            <div className="w-6 h-[1px] bg-gradient-to-l from-transparent to-amber-500/50" />
-          </div>
-        </div>
-
-        {/* Category Filter Bar */}
-        <div className="flex items-center justify-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase whitespace-nowrap transition-all shrink-0 backdrop-blur-md ${
-                activeCategory.toLowerCase() === cat.toLowerCase()
-                  ? "bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]"
-                  : "bg-[#0b0c12]/80 text-neutral-400 border border-neutral-800/80 hover:border-neutral-700"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
         </div>
 
         {/* Compact 2-Column Grid Layout */}
