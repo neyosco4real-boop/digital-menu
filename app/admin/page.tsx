@@ -260,8 +260,7 @@ export default function AdminDashboard() {
 
           <div className="flex items-center gap-2.5 flex-wrap justify-center">
             <Link
-              href="/menu/1"
-              target="_blank"
+              href="/menu/1?from=admin"
               className="bg-[#12141e] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
             >
               🌐 Customer View
