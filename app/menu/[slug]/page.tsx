@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -21,8 +22,10 @@ interface CartItem extends MenuItem {
   quantity: number;
 }
 
-export default function CustomerMenuPage({ params }: { params: { slug: string } }) {
-  const tableNumber = params.slug || "1";
+export default function CustomerMenuPage() {
+  const params = useParams();
+  // Extract dynamic slug from route parameter or fallback to "1"
+  const tableNumber = (params?.slug as string) || "1";
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("All");
@@ -44,7 +47,6 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
     fetchMenu();
   }, []);
 
-  // Standardized unique categories logic
   const defaultCategories = ["All", "Restaurant", "Bar", "Hotel"];
   const cleanedDbCategories = menuItems
     .map((item) => item.category?.trim())
@@ -81,6 +83,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
 
     const totalPrice = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
+    // Dynamically includes the scanned suite/table number in the database payload
     const orderPayload = {
       table_number: tableNumber,
       items: cart,
@@ -103,7 +106,6 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
 
   return (
     <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-28 relative overflow-hidden">
-      {/* Background Orbit Ambient Glow */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-amber-500/10 rounded-full blur-[120px] animate-pulse" />
         <div className="absolute top-1/4 -left-32 w-80 h-80 bg-amber-600/10 rounded-full blur-[100px]" />
@@ -112,20 +114,18 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
 
       {orderSuccess && (
         <div className="fixed top-0 left-0 right-0 z-50 bg-emerald-500 text-black font-black text-xs uppercase tracking-widest text-center py-2.5 px-4 animate-bounce">
-          🎉 Your order has been placed successfully!
+          🎉 Your order for Table/Suite #{tableNumber} has been placed successfully!
         </div>
       )}
 
       <div className="relative z-10 max-w-5xl mx-auto px-3 pt-6">
-        {/* Top Indicator */}
         <div className="flex items-center justify-start mb-4">
           <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-xl text-[11px] font-black uppercase whitespace-nowrap flex items-center gap-1.5 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-            Suite #{tableNumber}
+            Suite / Table #{tableNumber}
           </span>
         </div>
 
-        {/* Centered Header */}
         <div className="text-center mb-6 relative">
           <span className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-500/80 block mb-0.5">
             LUXURY LOUNGE
@@ -140,9 +140,7 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
           </div>
         </div>
 
-        {/* Navigation & Search Row */}
         <div className="flex items-center justify-between gap-3 overflow-x-auto pb-2 no-scrollbar">
-          {/* Categories Horizontal Scroll */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {categories.map((cat) => (
               <button
@@ -159,7 +157,6 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
             ))}
           </div>
 
-          {/* Inline Right Search Control */}
           <div className="shrink-0 ml-auto">
             {isSearchOpen ? (
               <div className="flex items-center gap-1.5 bg-[#0b0c12]/90 border border-amber-500/50 rounded-xl px-2.5 py-1 backdrop-blur-md transition-all w-36 sm:w-48">
@@ -194,7 +191,6 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
           </div>
         </div>
 
-        {/* Compact 2-Column Grid Layout */}
         <div className="mt-4">
           {loading ? (
             <div className="text-center py-12 text-amber-500/70 text-xs font-black uppercase tracking-widest animate-pulse">
@@ -252,7 +248,6 @@ export default function CustomerMenuPage({ params }: { params: { slug: string } 
         </div>
       </div>
 
-      {/* Floating Bottom Cart Bar */}
       {cart.length > 0 && (
         <div className="fixed bottom-4 left-3 right-3 max-w-xl mx-auto z-40 bg-[#0b0c12]/95 backdrop-blur-xl border border-amber-500/40 p-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3">
           <div>
