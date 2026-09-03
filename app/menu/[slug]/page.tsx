@@ -147,8 +147,8 @@ export default function CustomerMenuPage() {
           </div>
         </div>
 
-        {/* Category & Search Navigation Bar */}
-        <div className="flex items-center justify-between gap-3 overflow-x-auto pb-3 no-scrollbar">
+        {/* Category & Search Navigation Bar with right-side padding fix */}
+        <div className="flex items-center justify-between gap-3 overflow-x-auto pb-3 pr-4 no-scrollbar">
           {/* Category Pills */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             {categories.map((cat) => (
@@ -167,7 +167,7 @@ export default function CustomerMenuPage() {
           </div>
 
           {/* Right Inline Glassmorphic Search */}
-          <div className="shrink-0 ml-auto">
+          <div className="shrink-0 ml-auto pl-2">
             {isSearchOpen ? (
               <div className="flex items-center gap-2 bg-[#0b0c12]/90 border border-amber-500/60 rounded-2xl px-3 py-1.5 backdrop-blur-2xl transition-all shadow-[0_0_15px_rgba(245,158,11,0.2)] w-40 sm:w-56">
                 <span className="text-amber-400 text-xs">🔍</span>
@@ -222,33 +222,35 @@ export default function CustomerMenuPage() {
                   <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all pointer-events-none" />
 
                   <div>
+                    {/* Fixed aspect ratio 4:3 wrapper */}
                     {item.image_url ? (
-                      <div className="relative overflow-hidden rounded-2xl mb-2.5 border border-neutral-800/80">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl mb-2.5 border border-neutral-800/80 bg-[#10121a]">
                         <img
                           src={item.image_url}
                           alt={item.title}
-                          className="w-full h-28 sm:h-32 object-cover group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#090a0f] via-transparent to-transparent opacity-60" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#090a0f]/80 via-transparent to-transparent opacity-60" />
                       </div>
                     ) : (
-                      <div className="w-full h-28 sm:h-32 rounded-2xl bg-[#10121a] border border-neutral-800/80 flex items-center justify-center text-3xl mb-2.5">
+                      <div className="aspect-[4/3] w-full rounded-2xl bg-[#10121a] border border-neutral-800/80 flex items-center justify-center text-3xl mb-2.5">
                         🥂
                       </div>
                     )}
 
-                    <h3 className="font-bold text-xs sm:text-sm text-white truncate leading-tight tracking-wide group-hover:text-amber-200 transition-colors">
+                    {/* Single line clamped title for vertical alignment */}
+                    <h3 className="font-bold text-xs sm:text-sm text-white line-clamp-1 leading-tight tracking-wide group-hover:text-amber-200 transition-colors">
                       {item.title}
                     </h3>
                     {item.description && (
-                      <p className="text-neutral-400 text-[10px] line-clamp-2 mt-1 leading-relaxed font-normal">
+                      <p className="text-neutral-400 text-[10px] line-clamp-1 mt-1 leading-relaxed font-normal">
                         {item.description}
                       </p>
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-1 mt-3 pt-2.5 border-t border-neutral-800/60">
-                    <p className="font-black text-amber-400 text-xs sm:text-sm font-mono tracking-tight">
+                    <p className="font-black text-amber-400 text-xs sm:text-sm font-mono tracking-tight truncate">
                       ₦{(item.price || 0).toLocaleString()}
                     </p>
                     <button
