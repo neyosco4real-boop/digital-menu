@@ -16,6 +16,7 @@ interface MenuItem {
   category: string;
   image_url?: string | null;
   description?: string | null;
+  is_available?: boolean;
 }
 
 interface CartItem extends MenuItem {
@@ -67,6 +68,8 @@ export default function CustomerMenuPage() {
   });
 
   const addToCart = (item: MenuItem) => {
+    if (item.is_available === false) return;
+
     setCart((prev) => {
       const existing = prev.find((i) => i.id === item.id);
       if (existing) {
@@ -131,7 +134,7 @@ export default function CustomerMenuPage() {
         {/* Clean Luxury Header */}
         <div className="text-center mb-8">
           <span className="text-[10px] font-black uppercase tracking-[0.4em] text-amber-400/90 block mb-1">
-            • THE PRIVÉ COLLECTION •
+- THE PRIVÉ COLLECTION •
           </span>
           <h1 className="text-3xl sm:text-4xl font-black tracking-[0.15em] text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 uppercase">
             LUXURY MENU
@@ -202,49 +205,79 @@ export default function CustomerMenuPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-              {filteredItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-[#090a0f] border border-neutral-800 p-3 rounded-3xl flex flex-col justify-between shadow-xl hover:border-amber-500/40 transition-all duration-300 overflow-hidden"
-                >
-                  <div>
-                    {item.image_url ? (
+              {filteredItems.map((item) => {
+                const isSoldOut = item.is_available === false;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`bg-[#090a0f] border p-3 rounded-3xl flex flex-col justify-between shadow-xl transition-all duration-300 overflow-hidden ${
+                      isSoldOut
+                        ? "border-rose-500/25 opacity-75"
+                        : "border-neutral-800 hover:border-amber-500/40"
+                    }`}
+                  >
+                    <div>
                       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl mb-2.5 border border-neutral-800/80 bg-[#10121a]">
-                        <img
-                          src={item.image_url}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="aspect-[4/3] w-full rounded-2xl bg-[#10121a] border border-neutral-800/80 flex items-center justify-center text-3xl mb-2.5">
-                        🥂
-                      </div>
-                    )}
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.title}
+                            className={`w-full h-full object-cover transition-all ${
+                              isSoldOut ? "grayscale brightness-75" : ""
+                            }`}
+                          />
+                        ) : (
+                          <div
+                            className={`w-full h-full flex items-center justify-center text-3xl ${
+                              isSoldOut ? "grayscale opacity-60" : ""
+                            }`}
+                          >
+                            🥂
+                          </div>
+                        )}
 
-                    <h3 className="font-bold text-xs sm:text-sm text-white line-clamp-1 leading-tight tracking-wide">
-                      {item.title}
-                    </h3>
-                    {item.description && (
-                      <p className="text-neutral-400 text-[10px] line-clamp-1 mt-1 leading-relaxed font-normal">
-                        {item.description}
+                        {isSoldOut && (
+                          <span className="absolute top-2 left-2 bg-rose-950/95 text-rose-400 border border-rose-500/50 px-2.5 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider shadow-lg backdrop-blur-sm">
+                            Sold Out
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-bold text-xs sm:text-sm text-white line-clamp-1 leading-tight tracking-wide">
+                        {item.title}
+                      </h3>
+                      {item.description && (
+                        <p className="text-neutral-400 text-[10px] line-clamp-1 mt-1 leading-relaxed font-normal">
+                          {item.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1 mt-3 pt-2.5 border-t border-neutral-800/60">
+                      <p
+                        className={`font-black text-xs sm:text-sm font-mono tracking-tight truncate ${
+                          isSoldOut ? "text-neutral-500 line-through" : "text-amber-400"
+                        }`}
+                      >
+                        ₦{(item.price || 0).toLocaleString()}
                       </p>
-                    )}
+                      <button
+                        type="button"
+                        disabled={isSoldOut}
+                        onClick={() => addToCart(item)}
+                        className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 shrink-0 ${
+                          isSoldOut
+                            ? "bg-neutral-900 text-neutral-500 border border-neutral-800 cursor-not-allowed"
+                            : "bg-amber-500 hover:bg-amber-400 text-black active:scale-95"
+                        }`}
+                      >
+                        {isSoldOut ? "Sold Out" : "+ Add"}
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-1 mt-3 pt-2.5 border-t border-neutral-800/60">
-                    <p className="font-black text-amber-400 text-xs sm:text-sm font-mono tracking-tight truncate">
-                      ₦{(item.price || 0).toLocaleString()}
-                    </p>
-                    <button
-                      onClick={() => addToCart(item)}
-                      className="bg-amber-500 hover:bg-amber-400 text-black px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 shrink-0 active:scale-95"
-                    >
-                      + Add
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
