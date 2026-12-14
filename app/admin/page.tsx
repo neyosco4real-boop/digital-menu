@@ -40,6 +40,7 @@ interface Order {
   created_at: string;
   customer_name?: string | null;
   customer_phone?: string | null;
+  guest_photo_url?: string | null;
   device_session_id?: string | null;
   payment_status?: string | null;
 }
@@ -826,6 +827,16 @@ export default function AdminDashboard() {
                               </span>
                             )}
                           </div>
+
+                          {order.guest_photo_url && (
+                            <div className="pt-1.5">
+                              <img
+                                src={order.guest_photo_url}
+                                alt={order.customer_name || "Guest verification"}
+                                className="w-full h-28 object-cover rounded-lg border border-neutral-700"
+                              />
+                            </div>
+                          )}
 
                           <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-800/60 text-[10px] text-neutral-500 font-mono">
                             <span>
