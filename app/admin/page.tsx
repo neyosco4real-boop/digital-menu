@@ -51,6 +51,7 @@ export default function AdminDashboard() {
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [uploadingImage, setUploadingImage] = useState<boolean>(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -162,6 +163,30 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("menu-images")
+      .upload(fileName, file, { upsert: true });
+
+    if (uploadError) {
+      alert("Image upload failed: " + uploadError.message);
+      setUploadingImage(false);
+      return;
+    }
+
+    const { data } = supabase.storage.from("menu-images").getPublicUrl(fileName);
+
+    setFormData((prev) => ({ ...prev, image_url: data.publicUrl }));
+    setUploadingImage(false);
+  };
+
   const handleSaveMenuItem = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -212,6 +237,7 @@ export default function AdminDashboard() {
   const closeModal = () => {
     setIsAddModalOpen(false);
     setEditingItem(null);
+    setUploadingImage(false);
   };
 
   const downloadQrCode = async (format: "png" | "svg") => {
@@ -602,36 +628,11 @@ export default function AdminDashboard() {
 
               <div>
                 <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                  Image URL
+                  Upload Item Photo
                 </label>
                 <input
-                  type="url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="flex-1 bg-neutral-800 text-neutral-300 py-2.5 rounded-xl text-xs font-black uppercase"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 bg-amber-500 text-black py-2.5 rounded-xl text-xs font-black uppercase tracking-wider"
-                >
-                  {isSubmitting ? "Saving..." : "Save Item"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  disabled={uploadingImage}
+                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2 text-xs text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-black file
