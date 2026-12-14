@@ -11,6 +11,8 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
 );
 
+const STORAGE_BUCKET = "menu-images";
+
 interface MenuItem {
   id: string;
   title: string;
@@ -37,7 +39,7 @@ interface Order {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"orders" | "menu" | "qrcodes">("menu");
+  const [activeTab, setActiveTab] = useState<"orders" | "menu" | "qrcodes">("orders");
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -47,6 +49,7 @@ export default function AdminDashboard() {
   const [baseUrl, setBaseUrl] = useState<string>("https://digital-menu-5rnq.vercel.app");
   const [selectedTable, setSelectedTable] = useState<number>(1);
   const [newOrderAlert, setNewOrderAlert] = useState<string | null>(null);
+  const [copiedReport, setCopiedReport] = useState<boolean>(false);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
@@ -144,6 +147,22 @@ export default function AdminDashboard() {
     };
   }, []);
 
+  // Extract file path from Supabase public URL and delete from Storage bucket
+  const deleteStorageFileFromUrl = async (url?: string | null) => {
+    if (!url) return;
+    const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+    const markerIdx = url.indexOf(marker);
+    if (markerIdx === -1) return; // External URL (e.g., Postimage), skip storage removal
+
+    const filePath = decodeURIComponent(url.slice(markerIdx + marker.length).split("?")[0]);
+    if (!filePath) return;
+
+    const { error } = await supabase.storage.from(STORAGE_BUCKET).remove([filePath]);
+    if (error) {
+      console.warn("Storage cleanup warning:", error.message);
+    }
+  };
+
   const updateOrderStatus = async (id: string, status: string) => {
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
 
@@ -172,7 +191,7 @@ export default function AdminDashboard() {
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
-      .from("menu-images")
+      .from(STORAGE_BUCKET)
       .upload(fileName, file, { upsert: true });
 
     if (uploadError) {
@@ -181,7 +200,15 @@ export default function AdminDashboard() {
       return;
     }
 
-    const { data } = supabase.storage.from("menu-images").getPublicUrl(fileName);
+    // If user uploaded multiple photos before saving, clean up the unsaved temporary upload
+    if (
+      formData.image_url &&
+      formData.image_url !== editingItem?.image_url
+    ) {
+      await deleteStorageFileFromUrl(formData.image_url);
+    }
+
+    const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(fileName);
 
     setFormData((prev) => ({ ...prev, image_url: data.publicUrl }));
     setUploadingImage(false);
@@ -191,16 +218,27 @@ export default function AdminDashboard() {
     e.preventDefault();
     setIsSubmitting(true);
 
+    const nextImageUrl = formData.image_url.trim() ? formData.image_url.trim() : null;
+
     const payload = {
       title: formData.title.trim(),
       price: parseFloat(formData.price) || 0,
       category: formData.category,
-      image_url: formData.image_url.trim() ? formData.image_url.trim() : null,
+      image_url: nextImageUrl,
       description: formData.description.trim() ? formData.description.trim() : null,
     };
 
     if (editingItem) {
-      await supabase.from("menu_items").update(payload).eq("id", editingItem.id);
+      const oldImageUrl = editingItem.image_url;
+      const { error } = await supabase
+        .from("menu_items")
+        .update(payload)
+        .eq("id", editingItem.id);
+
+      // Remove old Supabase Storage image if it was replaced or cleared
+      if (!error && oldImageUrl && oldImageUrl !== nextImageUrl) {
+        await deleteStorageFileFromUrl(oldImageUrl);
+      }
     } else {
       await supabase.from("menu_items").insert([payload]);
     }
@@ -210,10 +248,16 @@ export default function AdminDashboard() {
     closeModal();
   };
 
-  const handleDeleteMenuItem = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this menu item?")) return;
-    await supabase.from("menu_items").delete().eq("id", id);
-    fetchAllData();
+  const handleDeleteMenuItem = async (item: MenuItem) => {
+    if (!confirm(`Are you sure you want to delete "${item.title}"?`)) return;
+
+    const { error } = await supabase.from("menu_items").delete().eq("id", item.id);
+    if (!error) {
+      await deleteStorageFileFromUrl(item.image_url);
+      fetchAllData();
+    } else {
+      alert("Failed to delete item: " + error.message);
+    }
   };
 
   const openAddModal = () => {
@@ -234,7 +278,14 @@ export default function AdminDashboard() {
     setIsAddModalOpen(true);
   };
 
-  const closeModal = () => {
+  const closeModal = async () => {
+    // Clean up any newly uploaded photo if the user cancels out of the modal
+    if (
+      formData.image_url &&
+      formData.image_url !== editingItem?.image_url
+    ) {
+      await deleteStorageFileFromUrl(formData.image_url);
+    }
     setIsAddModalOpen(false);
     setEditingItem(null);
     setUploadingImage(false);
@@ -265,6 +316,55 @@ export default function AdminDashboard() {
   const currentQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(
     `${baseUrl}/menu/${selectedTable}`
   )}&color=f59e0b&bgcolor=0b0c12`;
+
+  // Daily & All-Time Revenue Metrics (Local Calendar Day)
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  const todaysOrders = orders.filter((o) => {
+    if (!o.created_at) return false;
+    return new Date(o.created_at) >= todayStart;
+  });
+
+  const todaysCompletedOrders = todaysOrders.filter((o) => o.status === "Completed");
+  const todaysPendingOrders = todaysOrders.filter(
+    (o) => o.status !== "Completed" && o.status !== "Cancelled"
+  );
+  const todaysCancelledOrders = todaysOrders.filter((o) => o.status === "Cancelled");
+
+  const todaysRevenue = todaysCompletedOrders.reduce(
+    (sum, o) => sum + (Number(o.total_price) || 0),
+    0
+  );
+  const todaysPendingValue = todaysPendingOrders.reduce(
+    (sum, o) => sum + (Number(o.total_price) || 0),
+    0
+  );
+  const allTimeCompletedRevenue = orders
+    .filter((o) => o.status === "Completed")
+    .reduce((sum, o) => sum + (Number(o.total_price) || 0), 0);
+
+  const handleCopyDailyReport = () => {
+    const dateLabel = new Date().toLocaleDateString("en-NG", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+
+    const report = [
+      `📊 DAILY SALES SUMMARY (${dateLabel})`,
+      `• Completed Revenue: ₦${todaysRevenue.toLocaleString()}`,
+      `• Completed Orders: ${todaysCompletedOrders.length}`,
+      `• Pending Orders: ${todaysPendingOrders.length} (₦${todaysPendingValue.toLocaleString()})`,
+      `• Cancelled Orders: ${todaysCancelledOrders.length}`,
+      `• All-Time Completed Revenue: ₦${allTimeCompletedRevenue.toLocaleString()}`,
+    ].join("\n");
+
+    navigator.clipboard.writeText(report);
+    setCopiedReport(true);
+    setTimeout(() => setCopiedReport(false), 3000);
+  };
 
   return (
     <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-20">
@@ -353,7 +453,83 @@ export default function AdminDashboard() {
 
       <main className="max-w-6xl mx-auto px-4 md:px-8 mt-5">
         {activeTab === "orders" && (
-          <div className="space-y-5">
+          <div className="space-y-6">
+            {/* Daily Revenue Summary Cards */}
+            <div className="bg-[#0b0c12] border border-amber-500/30 rounded-2xl p-4 md:p-5 shadow-xl space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-800/80 pb-3">
+                <div>
+                  <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
+                    💰 DAILY REVENUE SUMMARY
+                  </h2>
+                  <p className="text-[11px] text-neutral-400 mt-0.5">
+                    {new Date().toLocaleDateString("en-NG", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleCopyDailyReport}
+                  className="bg-[#12141e] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all self-start sm:self-auto"
+                >
+                  {copiedReport ? "✅ Copied Report!" : "📋 Copy Daily Report"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-[#12141e] border border-emerald-500/30 rounded-xl p-3.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+                    Today&apos;s Revenue
+                  </span>
+                  <span className="text-lg md:text-xl font-black text-emerald-400 font-mono mt-1 block">
+                    ₦{todaysRevenue.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
+                    From {todaysCompletedOrders.length} completed
+                  </span>
+                </div>
+
+                <div className="bg-[#12141e] border border-amber-500/30 rounded-xl p-3.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+                    Pending Today
+                  </span>
+                  <span className="text-lg md:text-xl font-black text-amber-400 font-mono mt-1 block">
+                    ₦{todaysPendingValue.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
+                    {todaysPendingOrders.length} active order{todaysPendingOrders.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+
+                <div className="bg-[#12141e] border border-neutral-800 rounded-xl p-3.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+                    Today&apos;s Orders
+                  </span>
+                  <span className="text-lg md:text-xl font-black text-white font-mono mt-1 block">
+                    {todaysOrders.length}
+                  </span>
+                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
+                    {todaysCancelledOrders.length} cancelled
+                  </span>
+                </div>
+
+                <div className="bg-[#12141e] border border-neutral-800 rounded-xl p-3.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+                    All-Time Revenue
+                  </span>
+                  <span className="text-lg md:text-xl font-black text-amber-300 font-mono mt-1 block">
+                    ₦{allTimeCompletedRevenue.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
+                    Total completed sales
+                  </span>
+                </div>
+              </div>
+            </div>
+
             <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
               LIVE ORDERS PANEL
             </h2>
@@ -502,7 +678,7 @@ export default function AdminDashboard() {
                       ✏️ Edit
                     </button>
                     <button
-                      onClick={() => handleDeleteMenuItem(item.id)}
+                      onClick={() => handleDeleteMenuItem(item)}
                       className="flex-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 py-1.5 rounded-lg text-[11px] font-black uppercase"
                     >
                       🗑️ Delete
