@@ -1015,7 +1015,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="flex items-center justify-center flex-wrap gap-2">
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((tableNum) => (
+              {Array.from({ length: 20 }, (_, i) => i + 1).map((tableNum) => (
                 <button
                   key={tableNum}
                   onClick={() => setSelectedTable(tableNum)}
