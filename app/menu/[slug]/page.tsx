@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
@@ -9,6 +9,7 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
 );
 
+const STORAGE_BUCKET = "menu-images";
 const HIGH_VALUE_THRESHOLD = 15000;
 
 interface MenuItem {
@@ -56,6 +57,22 @@ export default function CustomerMenuPage() {
   const [modalError, setModalError] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string>("");
 
+  // Camera capture state
+  const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
+  const [capturedPhotoDataUrl, setCapturedPhotoDataUrl] = useState<string | null>(null);
+  const [capturedPhotoBlob, setCapturedPhotoBlob] = useState<Blob | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setIsCameraActive(false);
+  };
+
   useEffect(() => {
     setSessionId(getOrCreateSessionId());
 
@@ -67,7 +84,78 @@ export default function CustomerMenuPage() {
       setLoading(false);
     }
     fetchMenu();
+
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+      }
+    };
   }, []);
+
+  const startCamera = async () => {
+    setModalError(null);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setModalError("Camera access is not supported on this browser/device.");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setIsCameraActive(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 50);
+    } catch {
+      setModalError("Camera permission was denied or unavailable. Please allow camera access to continue.");
+    }
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+
+    const width = video.videoWidth || 480;
+    const height = video.videoHeight || 360;
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+    setCapturedPhotoDataUrl(dataUrl);
+
+    canvas.toBlob(
+      (blob) => {
+        if (blob) setCapturedPhotoBlob(blob);
+      },
+      "image/jpeg",
+      0.75
+    );
+
+    stopCameraStream();
+  };
+
+  const retakePhoto = () => {
+    setCapturedPhotoDataUrl(null);
+    setCapturedPhotoBlob(null);
+    startCamera();
+  };
+
+  const closeGuestModal = () => {
+    stopCameraStream();
+    setIsGuestModalOpen(false);
+    setModalError(null);
+  };
 
   const defaultCategories = ["All", "Restaurant", "Bar", "Hotel"];
   const cleanedDbCategories = menuItems
@@ -104,7 +192,25 @@ export default function CustomerMenuPage() {
     });
   };
 
-  const submitOrderToSupabase = async (nameValue: string, phoneValue: string) => {
+  const uploadGuestPhoto = async (blob: Blob, activeSession: string): Promise<string | null> => {
+    const filePath = `verifications/${Date.now()}-${activeSession}.jpg`;
+    const { error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(filePath, blob, { contentType: "image/jpeg", upsert: true });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+    return data.publicUrl;
+  };
+
+  const submitOrderToSupabase = async (
+    nameValue: string,
+    phoneValue: string,
+    photoUrlValue: string | null
+  ) => {
     setIsSubmitting(true);
 
     const orderPayload = {
@@ -115,6 +221,7 @@ export default function CustomerMenuPage() {
       payment_status: "Unpaid",
       customer_name: nameValue || null,
       customer_phone: phoneValue || null,
+      guest_photo_url: photoUrlValue,
       device_session_id: sessionId || getOrCreateSessionId(),
     };
 
@@ -123,10 +230,13 @@ export default function CustomerMenuPage() {
     setIsSubmitting(false);
 
     if (!error) {
+      stopCameraStream();
       setOrderSuccess(true);
       setCart([]);
       setCustomerName("");
       setCustomerPhone("");
+      setCapturedPhotoDataUrl(null);
+      setCapturedPhotoBlob(null);
       setModalError(null);
       setIsGuestModalOpen(false);
       setTimeout(() => setOrderSuccess(false), 5000);
@@ -141,8 +251,11 @@ export default function CustomerMenuPage() {
     if (requiresGuestDetails) {
       setModalError(null);
       setIsGuestModalOpen(true);
+      if (!capturedPhotoDataUrl) {
+        startCamera();
+      }
     } else {
-      submitOrderToSupabase(customerName.trim(), customerPhone.trim());
+      submitOrderToSupabase(customerName.trim(), customerPhone.trim(), null);
     }
   };
 
@@ -156,8 +269,22 @@ export default function CustomerMenuPage() {
       return;
     }
 
+    if (!capturedPhotoBlob) {
+      setModalError("Please capture a guest photo before confirming this high-value order.");
+      return;
+    }
+
     setModalError(null);
-    await submitOrderToSupabase(trimmedName, trimmedPhone);
+    setIsSubmitting(true);
+
+    try {
+      const activeSession = sessionId || getOrCreateSessionId();
+      const photoUrl = await uploadGuestPhoto(capturedPhotoBlob, activeSession);
+      await submitOrderToSupabase(trimmedName, trimmedPhone, photoUrl);
+    } catch {
+      setIsSubmitting(false);
+      setModalError("Could not upload verification photo. Please try again.");
+    }
   };
 
   return (
@@ -368,31 +495,31 @@ export default function CustomerMenuPage() {
         </div>
       )}
 
-      {/* High-Value Order Mandatory Guest Details Modal */}
+      {/* High-Value Order Guest Details & Photo Verification Modal */}
       {isGuestModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#0b0c12] border border-amber-500/40 rounded-3xl p-5 w-full max-w-md shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0b0c12] border border-amber-500/40 rounded-3xl p-5 w-full max-w-md shadow-2xl space-y-3.5 my-auto">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
               <div>
                 <span className="text-[9px] font-black uppercase tracking-widest text-amber-400 block">
                   High-Value Order Verification
                 </span>
                 <h2 className="text-sm font-black uppercase tracking-wide text-white mt-0.5">
-                  Guest Details Required (₦{cartTotal.toLocaleString()})
+                  Guest Details & Photo (₦{cartTotal.toLocaleString()})
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setIsGuestModalOpen(false)}
+                onClick={closeGuestModal}
                 className="text-neutral-400 hover:text-white text-base"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-neutral-400 leading-relaxed">
               For orders of <strong className="text-amber-300">₦{HIGH_VALUE_THRESHOLD.toLocaleString()}</strong> or more on{" "}
-              <strong className="text-white">Suite #{tableNumber}</strong>, please provide your name and phone number before sending the order.
+              <strong className="text-white">Suite #{tableNumber}</strong>, please enter your details and snap a quick verification photo for order security.
             </p>
 
             <form onSubmit={handleModalSubmit} className="space-y-3">
@@ -403,11 +530,10 @@ export default function CustomerMenuPage() {
                 <input
                   type="text"
                   required
-                  autoFocus
                   placeholder="Enter guest full name"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs text-white placeholder-neutral-500 outline-none"
+                  className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none"
                 />
               </div>
 
@@ -421,18 +547,70 @@ export default function CustomerMenuPage() {
                   placeholder="e.g. 08012345678"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs text-white placeholder-neutral-500 outline-none"
+                  className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none"
                 />
+              </div>
+
+              {/* Camera Capture Box */}
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
+                  Guest Photo *
+                </label>
+
+                <div className="bg-[#12141e] border border-neutral-800 rounded-2xl p-2.5 flex flex-col items-center gap-2">
+                  {capturedPhotoDataUrl ? (
+                    <>
+                      <img
+                        src={capturedPhotoDataUrl}
+                        alt="Captured guest verification"
+                        className="w-full h-40 object-cover rounded-xl border border-neutral-700"
+                      />
+                      <button
+                        type="button"
+                        onClick={retakePhoto}
+                        className="text-[10px] font-black uppercase tracking-wider text-amber-400 hover:underline"
+                      >
+                        🔄 Retake Photo
+                      </button>
+                    </>
+                  ) : isCameraActive ? (
+                    <>
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full h-40 object-cover rounded-xl border border-amber-500/40"
+                      />
+                      <button
+                        type="button"
+                        onClick={capturePhoto}
+                        className="w-full bg-amber-500 hover:bg-amber-400 text-black py-2 rounded-xl text-[11px] font-black uppercase tracking-wider"
+                      >
+                        📸 Capture Photo
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={startCamera}
+                      className="w-full bg-[#0b0c12] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 py-3 rounded-xl text-[11px] font-black uppercase tracking-wider"
+                    >
+                      📸 Open Camera
+                    </button>
+                  )}
+                  <canvas ref={canvasRef} className="hidden" />
+                </div>
               </div>
 
               {modalError && (
                 <p className="text-[11px] font-bold text-rose-400">{modalError}</p>
               )}
 
-              <div className="flex items-center gap-2.5 pt-2">
+              <div className="flex items-center gap-2.5 pt-1">
                 <button
                   type="button"
-                  onClick={() => setIsGuestModalOpen(false)}
+                  onClick={closeGuestModal}
                   className="flex-1 bg-neutral-800 text-neutral-300 py-2.5 rounded-xl text-xs font-black uppercase"
                 >
                   Cancel
@@ -442,7 +620,7 @@ export default function CustomerMenuPage() {
                   disabled={isSubmitting}
                   className="flex-1 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black py-2.5 rounded-xl text-xs font-black uppercase tracking-wider"
                 >
-                  {isSubmitting ? "Sending..." : "Confirm & Order"}
+                  {isSubmitting ? "Uploading..." : "Confirm & Order"}
                 </button>
               </div>
             </form>
