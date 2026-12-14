@@ -635,4 +635,54 @@ export default function AdminDashboard() {
                   accept="image/*"
                   onChange={handleImageUpload}
                   disabled={uploadingImage}
-                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2 text-xs text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-black file
+                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2 text-xs text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-black file:font-black file:text-[10px] file:uppercase hover:file:bg-amber-400 cursor-pointer"
+                />
+                {uploadingImage && (
+                  <p className="text-[10px] font-bold text-amber-400 mt-1.5 animate-pulse">
+                    Uploading photo to Supabase Storage...
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
+                  Image URL (Auto-filled on upload or paste link)
+                </label>
+                <input
+                  type="url"
+                  value={formData.image_url}
+                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
+                />
+                {formData.image_url && (
+                  <img
+                    src={formData.image_url}
+                    alt="Preview"
+                    className="w-full h-28 object-cover rounded-xl border border-neutral-800 mt-2"
+                  />
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="flex-1 bg-neutral-800 text-neutral-300 py-2.5 rounded-xl text-xs font-black uppercase"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || uploadingImage}
+                  className="flex-1 bg-amber-500 disabled:opacity-50 text-black py-2.5 rounded-xl text-xs font-black uppercase tracking-wider"
+                >
+                  {uploadingImage ? "Uploading..." : isSubmitting ? "Saving..." : "Save Item"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
