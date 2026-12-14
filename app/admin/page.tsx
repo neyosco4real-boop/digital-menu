@@ -12,6 +12,7 @@ const supabase = createClient(
 );
 
 const STORAGE_BUCKET = "menu-images";
+const ADMIN_PIN = process.env.NEXT_PUBLIC_ADMIN_PIN || "1234";
 
 interface MenuItem {
   id: string;
@@ -20,6 +21,7 @@ interface MenuItem {
   category: string;
   image_url?: string | null;
   description?: string | null;
+  is_available?: boolean;
 }
 
 interface CartItem {
@@ -39,6 +41,11 @@ interface Order {
 }
 
 export default function AdminDashboard() {
+  // PIN Lock State
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
+  const [pinInput, setPinInput] = useState<string>("");
+  const [pinError, setPinError] = useState<boolean>(false);
+
   const [activeTab, setActiveTab] = useState<"orders" | "menu" | "qrcodes">("orders");
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -62,6 +69,7 @@ export default function AdminDashboard() {
     category: "Restaurant",
     image_url: "",
     description: "",
+    is_available: true,
   });
 
   const prevOrderCountRef = useRef<number>(0);
@@ -69,11 +77,33 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      if (sessionStorage.getItem("admin_unlocked") === "true") {
+        setIsUnlocked(true);
+      }
       setBaseUrl(window.location.origin);
       audioRef.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
       audioRef.current.load();
     }
   }, []);
+
+  const handlePinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput.trim() === ADMIN_PIN) {
+      sessionStorage.setItem("admin_unlocked", "true");
+      setIsUnlocked(true);
+      setPinError(false);
+      setPinInput("");
+    } else {
+      setPinError(true);
+      setPinInput("");
+    }
+  };
+
+  const handleLockAdmin = () => {
+    sessionStorage.removeItem("admin_unlocked");
+    setIsUnlocked(false);
+    setPinInput("");
+  };
 
   const playAlertSound = () => {
     if (audioRef.current) {
@@ -122,6 +152,8 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    if (!isUnlocked) return;
+
     fetchAllData();
 
     const channel = supabase
@@ -145,14 +177,13 @@ export default function AdminDashboard() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [isUnlocked]);
 
-  // Extract file path from Supabase public URL and delete from Storage bucket
   const deleteStorageFileFromUrl = async (url?: string | null) => {
     if (!url) return;
     const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
     const markerIdx = url.indexOf(marker);
-    if (markerIdx === -1) return; // External URL (e.g., Postimage), skip storage removal
+    if (markerIdx === -1) return;
 
     const filePath = decodeURIComponent(url.slice(markerIdx + marker.length).split("?")[0]);
     if (!filePath) return;
@@ -182,6 +213,113 @@ export default function AdminDashboard() {
     }
   };
 
+  const printOrderReceipt = (order: Order) => {
+    const printWindow = window.open("", "_blank", "width=380,height=650");
+    if (!printWindow) {
+      alert("Please allow pop-ups in your browser to print receipts.");
+      return;
+    }
+
+    const orderDate = order.created_at
+      ? new Date(order.created_at).toLocaleString("en-NG", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : new Date().toLocaleString();
+
+    const itemsRows = (order.items || [])
+      .map(
+        (item) => `
+        <tr>
+          <td style="padding: 4px 0; vertical-align: top;">${item.quantity}x ${item.title || "Item"}</td>
+          <td style="padding: 4px 0; text-align: right; white-space: nowrap;">₦${(
+            (item.price || 0) * (item.quantity || 1)
+          ).toLocaleString()}</td>
+        </tr>`
+      )
+      .join("");
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Receipt - Table #${order.table_number || "1"}</title>
+          <style>
+            body {
+              font-family: 'Courier New', Courier, monospace;
+              width: 280px;
+              margin: 0 auto;
+              padding: 16px 8px;
+              color: #000;
+              font-size: 12px;
+            }
+            .center { text-align: center; }
+            .bold { font-weight: bold; }
+            .divider { border-top: 1px dashed #000; margin: 10px 0; }
+            table { width: 100%; border-collapse: collapse; }
+            .total-row td { font-size: 15px; font-weight: bold; padding-top: 6px; }
+            @media print {
+              body { width: 100%; margin: 0; padding: 0; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="center bold" style="font-size: 16px;">ORDER RECEIPT</div>
+          <div class="center" style="margin-top: 4px;">Table #${order.table_number || "1"}</div>
+          <div class="center" style="font-size: 10px; margin-top: 2px;">${orderDate}</div>
+          <div class="center" style="font-size: 10px;">Order ID: ${order.id.slice(0, 8).toUpperCase()}</div>
+          <div class="divider"></div>
+          <table>
+            <tbody>
+              ${itemsRows}
+            </tbody>
+          </table>
+          <div class="divider"></div>
+          <table>
+            <tr class="total-row">
+              <td>TOTAL</td>
+              <td style="text-align: right;">₦${(order.total_price || 0).toLocaleString()}</td>
+            </tr>
+          </table>
+          <div class="divider"></div>
+          <div class="center" style="font-size: 11px;">Status: ${(order.status || "Pending").toUpperCase()}</div>
+          <div class="center" style="font-size: 11px; margin-top: 8px;">Thank you for your patronage!</div>
+          <script>
+            window.onload = function() {
+              window.print();
+              setTimeout(function() { window.close(); }, 300);
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
+  const toggleItemAvailability = async (item: MenuItem) => {
+    const currentStatus = item.is_available !== false;
+    const nextStatus = !currentStatus;
+
+    setMenuItems((prev) =>
+      prev.map((m) => (m.id === item.id ? { ...m, is_available: nextStatus } : m))
+    );
+
+    const { error } = await supabase
+      .from("menu_items")
+      .update({ is_available: nextStatus })
+      .eq("id", item.id);
+
+    if (error) {
+      alert(
+        `Could not update stock status: ${error.message}\n\nMake sure the "is_available" column exists on menu_items in Supabase.`
+      );
+      fetchAllData();
+    }
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -200,11 +338,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    // If user uploaded multiple photos before saving, clean up the unsaved temporary upload
-    if (
-      formData.image_url &&
-      formData.image_url !== editingItem?.image_url
-    ) {
+    if (formData.image_url && formData.image_url !== editingItem?.image_url) {
       await deleteStorageFileFromUrl(formData.image_url);
     }
 
@@ -226,6 +360,7 @@ export default function AdminDashboard() {
       category: formData.category,
       image_url: nextImageUrl,
       description: formData.description.trim() ? formData.description.trim() : null,
+      is_available: formData.is_available,
     };
 
     if (editingItem) {
@@ -235,7 +370,6 @@ export default function AdminDashboard() {
         .update(payload)
         .eq("id", editingItem.id);
 
-      // Remove old Supabase Storage image if it was replaced or cleared
       if (!error && oldImageUrl && oldImageUrl !== nextImageUrl) {
         await deleteStorageFileFromUrl(oldImageUrl);
       }
@@ -262,7 +396,14 @@ export default function AdminDashboard() {
 
   const openAddModal = () => {
     setEditingItem(null);
-    setFormData({ title: "", price: "", category: "Restaurant", image_url: "", description: "" });
+    setFormData({
+      title: "",
+      price: "",
+      category: "Restaurant",
+      image_url: "",
+      description: "",
+      is_available: true,
+    });
     setIsAddModalOpen(true);
   };
 
@@ -274,16 +415,13 @@ export default function AdminDashboard() {
       category: item.category || "Restaurant",
       image_url: item.image_url || "",
       description: item.description || "",
+      is_available: item.is_available !== false,
     });
     setIsAddModalOpen(true);
   };
 
   const closeModal = async () => {
-    // Clean up any newly uploaded photo if the user cancels out of the modal
-    if (
-      formData.image_url &&
-      formData.image_url !== editingItem?.image_url
-    ) {
+    if (formData.image_url && formData.image_url !== editingItem?.image_url) {
       await deleteStorageFileFromUrl(formData.image_url);
     }
     setIsAddModalOpen(false);
@@ -317,7 +455,61 @@ export default function AdminDashboard() {
     `${baseUrl}/menu/${selectedTable}`
   )}&color=f59e0b&bgcolor=0b0c12`;
 
-  // Daily & All-Time Revenue Metrics (Local Calendar Day)
+  // PIN Lock Gate View
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-screen bg-[#030406] text-white font-sans flex items-center justify-center p-4">
+        <div className="bg-[#0b0c12] border border-amber-500/40 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-5 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-2xl mx-auto">
+            🔐
+          </div>
+          <div>
+            <h1 className="text-base font-black uppercase tracking-wider text-white">
+              ADMIN ACCESS LOCKED
+            </h1>
+            <p className="text-xs text-neutral-400 mt-1">
+              Enter your staff PIN to open the Control Center
+            </p>
+          </div>
+
+          <form onSubmit={handlePinSubmit} className="space-y-3">
+            <input
+              type="password"
+              inputMode="numeric"
+              autoFocus
+              placeholder="Enter Admin PIN"
+              value={pinInput}
+              onChange={(e) => {
+                setPinInput(e.target.value);
+                if (pinError) setPinError(false);
+              }}
+              className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-4 py-3 text-center text-lg font-mono tracking-[0.4em] text-white outline-none"
+            />
+            {pinError && (
+              <p className="text-[11px] font-bold text-rose-400">
+                Incorrect PIN. Please try again.
+              </p>
+            )}
+            <button
+              type="submit"
+              className="w-full bg-amber-500 hover:bg-amber-400 text-black py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+            >
+              Unlock Dashboard
+            </button>
+          </form>
+
+          <Link
+            href="/menu/1"
+            className="inline-block text-[11px] text-neutral-500 hover:text-amber-400 font-bold uppercase tracking-wider"
+          >
+            ← Back to Customer Menu
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Daily & All-Time Revenue Metrics
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
@@ -384,10 +576,10 @@ export default function AdminDashboard() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap justify-center">
+          <div className="flex items-center gap-2 flex-wrap justify-center">
             <Link
               href="/menu/1?from=admin"
-              className="bg-[#12141e] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              className="bg-[#12141e] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
             >
               🌐 Customer View
             </Link>
@@ -406,9 +598,17 @@ export default function AdminDashboard() {
             <button
               onClick={() => fetchAllData(true)}
               disabled={isRefreshing}
-              className="bg-amber-500 hover:bg-amber-400 text-black px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              className="bg-amber-500 hover:bg-amber-400 text-black px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
             >
               {isRefreshing ? "Refreshing..." : "🔄 Refresh"}
+            </button>
+
+            <button
+              onClick={handleLockAdmin}
+              title="Lock Admin Dashboard"
+              className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+            >
+              🔒 Lock
             </button>
           </div>
         </div>
@@ -550,19 +750,32 @@ export default function AdminDashboard() {
                     className="bg-[#0b0c12] border border-neutral-800 hover:border-amber-500/50 p-4 rounded-2xl flex flex-col justify-between shadow-xl transition-all"
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center justify-between mb-3 gap-2">
                         <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">
                           Table #{order.table_number || "1"}
                         </span>
-                        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${
-                          order.status === "Completed"
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                            : order.status === "Cancelled"
-                            ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-                            : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                        }`}>
-                          {order.status || "Pending"}
-                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => printOrderReceipt(order)}
+                            title="Print Receipt"
+                            className="bg-[#12141e] hover:bg-neutral-800 text-neutral-300 hover:text-amber-400 border border-neutral-700 px-2 py-0.5 rounded-md text-[9px] font-black uppercase transition-all"
+                          >
+                            🖨️ Receipt
+                          </button>
+
+                          <span
+                            className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${
+                              order.status === "Completed"
+                                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                                : order.status === "Cancelled"
+                                ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
+                                : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                            }`}
+                          >
+                            {order.status || "Pending"}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="w-full h-24 rounded-xl bg-[#12141e] border border-neutral-800 flex items-center justify-center text-2xl mb-3">
@@ -638,54 +851,77 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {menuItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-[#0b0c12] border border-neutral-800 hover:border-amber-500/50 p-4 rounded-2xl flex flex-col justify-between shadow-xl group transition-all"
-                >
-                  <div>
-                    {item.image_url ? (
-                      <img
-                        src={item.image_url}
-                        alt={item.title}
-                        className="w-full h-36 rounded-xl object-cover border border-neutral-800 mb-3"
-                      />
-                    ) : (
-                      <div className="w-full h-36 rounded-xl bg-[#12141e] border border-neutral-800 flex items-center justify-center text-3xl mb-3">
-                        🍽️
-                      </div>
-                    )}
+              {menuItems.map((item) => {
+                const isAvailable = item.is_available !== false;
 
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-bold text-sm text-white truncate">
-                        {item.title}
-                      </h3>
-                      <span className="text-[9px] font-black uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-md shrink-0">
-                        {item.category || "Restaurant"}
-                      </span>
+                return (
+                  <div
+                    key={item.id}
+                    className={`bg-[#0b0c12] border p-4 rounded-2xl flex flex-col justify-between shadow-xl group transition-all ${
+                      isAvailable
+                        ? "border-neutral-800 hover:border-amber-500/50"
+                        : "border-rose-500/30 opacity-80"
+                    }`}
+                  >
+                    <div>
+                      <div className="relative mb-3">
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.title}
+                            className={`w-full h-36 rounded-xl object-cover border border-neutral-800 ${
+                              !isAvailable ? "grayscale" : ""
+                            }`}
+                          />
+                        ) : (
+                          <div className="w-full h-36 rounded-xl bg-[#12141e] border border-neutral-800 flex items-center justify-center text-3xl">
+                            🍽️
+                          </div>
+                        )}
+
+                        <button
+                          onClick={() => toggleItemAvailability(item)}
+                          className={`absolute top-2 right-2 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase shadow-lg border backdrop-blur-md transition-all ${
+                            isAvailable
+                              ? "bg-emerald-950/90 text-emerald-400 border-emerald-500/40 hover:bg-emerald-900"
+                              : "bg-rose-950/90 text-rose-400 border-rose-500/40 hover:bg-rose-900"
+                          }`}
+                        >
+                          {isAvailable ? "🟢 In Stock" : "🔴 Sold Out"}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-bold text-sm text-white truncate">
+                          {item.title}
+                        </h3>
+                        <span className="text-[9px] font-black uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-md shrink-0">
+                          {item.category || "Restaurant"}
+                        </span>
+                      </div>
+
+                      <p className="font-black text-amber-400 text-base mt-2 font-mono">
+                        ₦{(item.price || 0).toLocaleString()}
+                      </p>
                     </div>
 
-                    <p className="font-black text-amber-400 text-base mt-2 font-mono">
-                      ₦{(item.price || 0).toLocaleString()}
-                    </p>
+                    <div className="flex items-center gap-2 mt-4 pt-3 border-t border-neutral-800/80">
+                      <button
+                        onClick={() => openEditModal(item)}
+                        className="flex-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 py-1.5 rounded-lg text-[11px] font-black uppercase"
+                      >
+                        ✏️ Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteMenuItem(item)}
+                        className="flex-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 py-1.5 rounded-lg text-[11px] font-black uppercase"
+                      >
+                        🗑️ Delete
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-2 mt-4 pt-3 border-t border-neutral-800/80">
-                    <button
-                      onClick={() => openEditModal(item)}
-                      className="flex-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 py-1.5 rounded-lg text-[11px] font-black uppercase"
-                    >
-                      ✏️ Edit
-                    </button>
-                    <button
-                      onClick={() => handleDeleteMenuItem(item)}
-                      className="flex-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 py-1.5 rounded-lg text-[11px] font-black uppercase"
-                    >
-                      🗑️ Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -787,19 +1023,40 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                  Category *
-                </label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
-                >
-                  <option value="Restaurant">Restaurant</option>
-                  <option value="Bar">Bar</option>
-                  <option value="Hotel">Hotel</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
+                    Category *
+                  </label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
+                  >
+                    <option value="Restaurant">Restaurant</option>
+                    <option value="Bar">Bar</option>
+                    <option value="Hotel">Hotel</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
+                    Stock Status
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({ ...formData, is_available: !formData.is_available })
+                    }
+                    className={`w-full rounded-xl p-2.5 text-xs font-black uppercase border transition-all ${
+                      formData.is_available
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/40"
+                        : "bg-rose-500/10 text-rose-400 border-rose-500/40"
+                    }`}
+                  >
+                    {formData.is_available ? "🟢 In Stock" : "🔴 Sold Out"}
+                  </button>
+                </div>
               </div>
 
               <div>
