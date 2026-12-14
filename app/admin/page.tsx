@@ -38,6 +38,10 @@ interface Order {
   total_price: number;
   status: string;
   created_at: string;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  device_session_id?: string | null;
+  payment_status?: string | null;
 }
 
 export default function AdminDashboard() {
@@ -242,6 +246,13 @@ export default function AdminDashboard() {
       )
       .join("");
 
+    const guestLine =
+      order.customer_name || order.customer_phone
+        ? `<div class="center" style="font-size: 10px; margin-top: 4px;">Guest: ${
+            order.customer_name || "N/A"
+          }${order.customer_phone ? ` (${order.customer_phone})` : ""}</div>`
+        : "";
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
@@ -271,6 +282,7 @@ export default function AdminDashboard() {
           <div class="center" style="margin-top: 4px;">Table #${order.table_number || "1"}</div>
           <div class="center" style="font-size: 10px; margin-top: 2px;">${orderDate}</div>
           <div class="center" style="font-size: 10px;">Order ID: ${order.id.slice(0, 8).toUpperCase()}</div>
+          ${guestLine}
           <div class="divider"></div>
           <table>
             <tbody>
@@ -509,6 +521,9 @@ export default function AdminDashboard() {
     );
   }
 
+  const isOpenOrderStatus = (status?: string) =>
+    status !== "Completed" && status !== "Cancelled" && status !== "Unpaid Walkout";
+
   // Daily & All-Time Revenue Metrics
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
@@ -519,10 +534,8 @@ export default function AdminDashboard() {
   });
 
   const todaysCompletedOrders = todaysOrders.filter((o) => o.status === "Completed");
-  const todaysPendingOrders = todaysOrders.filter(
-    (o) => o.status !== "Completed" && o.status !== "Cancelled"
-  );
-  const todaysCancelledOrders = todaysOrders.filter((o) => o.status === "Cancelled");
+  const todaysPendingOrders = todaysOrders.filter((o) => isOpenOrderStatus(o.status));
+  const todaysWalkoutOrders = todaysOrders.filter((o) => o.status === "Unpaid Walkout");
 
   const todaysRevenue = todaysCompletedOrders.reduce(
     (sum, o) => sum + (Number(o.total_price) || 0),
@@ -549,7 +562,7 @@ export default function AdminDashboard() {
       `• Completed Revenue: ₦${todaysRevenue.toLocaleString()}`,
       `• Completed Orders: ${todaysCompletedOrders.length}`,
       `• Pending Orders: ${todaysPendingOrders.length} (₦${todaysPendingValue.toLocaleString()})`,
-      `• Cancelled Orders: ${todaysCancelledOrders.length}`,
+      `• Walkouts Today: ${todaysWalkoutOrders.length}`,
       `• All-Time Completed Revenue: ₦${allTimeCompletedRevenue.toLocaleString()}`,
     ].join("\n");
 
@@ -624,7 +637,7 @@ export default function AdminDashboard() {
                 : "bg-[#0b0c12] text-neutral-400 border border-neutral-800"
             }`}
           >
-            📋 Live Orders ({orders.filter((o) => o.status !== "Completed" && o.status !== "Cancelled").length})
+            📋 Live Orders ({orders.filter((o) => isOpenOrderStatus(o.status)).length})
           </button>
 
           <button
@@ -706,13 +719,13 @@ export default function AdminDashboard() {
 
                 <div className="bg-[#12141e] border border-neutral-800 rounded-xl p-3.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
-                    Today&apos;s Orders
+                    Walkouts Today
                   </span>
-                  <span className="text-lg md:text-xl font-black text-white font-mono mt-1 block">
-                    {todaysOrders.length}
+                  <span className="text-lg md:text-xl font-black text-rose-400 font-mono mt-1 block">
+                    {todaysWalkoutOrders.length}
                   </span>
                   <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    {todaysCancelledOrders.length} cancelled
+                    Of {todaysOrders.length} total today
                   </span>
                 </div>
 
@@ -744,92 +757,148 @@ export default function AdminDashboard() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {orders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="bg-[#0b0c12] border border-neutral-800 hover:border-amber-500/50 p-4 rounded-2xl flex flex-col justify-between shadow-xl transition-all"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-3 gap-2">
-                        <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">
-                          Table #{order.table_number || "1"}
-                        </span>
+                {orders.map((order) => {
+                  const isWalkout = order.status === "Unpaid Walkout";
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => printOrderReceipt(order)}
-                            title="Print Receipt"
-                            className="bg-[#12141e] hover:bg-neutral-800 text-neutral-300 hover:text-amber-400 border border-neutral-700 px-2 py-0.5 rounded-md text-[9px] font-black uppercase transition-all"
-                          >
-                            🖨️ Receipt
-                          </button>
+                  return (
+                    <div
+                      key={order.id}
+                      className={`bg-[#0b0c12] border p-4 rounded-2xl flex flex-col justify-between shadow-xl transition-all ${
+                        isWalkout
+                          ? "border-rose-500/60"
+                          : "border-neutral-800 hover:border-amber-500/50"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-2.5 gap-2">
+                          <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">
+                            Table #{order.table_number || "1"}
+                          </span>
 
-                          <span
-                            className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${
-                              order.status === "Completed"
-                                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                : order.status === "Cancelled"
-                                ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-                                : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                            }`}
-                          >
-                            {order.status || "Pending"}
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => printOrderReceipt(order)}
+                              title="Print Receipt"
+                              className="bg-[#12141e] hover:bg-neutral-800 text-neutral-300 hover:text-amber-400 border border-neutral-700 px-2 py-0.5 rounded-md text-[9px] font-black uppercase transition-all"
+                            >
+                              🖨️ Receipt
+                            </button>
+
+                            <span
+                              className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${
+                                order.status === "Completed"
+                                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                                  : order.status === "Cancelled" || isWalkout
+                                  ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
+                                  : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                              }`}
+                            >
+                              {order.status || "Pending"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Guest Accountability Info */}
+                        <div className="bg-[#12141e] border border-neutral-800/90 rounded-xl p-2.5 mb-3 text-[11px] space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-neutral-400 text-[10px] uppercase font-bold">
+                              Guest:
+                            </span>
+                            <span className="text-white font-semibold truncate">
+                              {order.customer_name || "Not provided"}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-neutral-400 text-[10px] uppercase font-bold">
+                              Phone:
+                            </span>
+                            {order.customer_phone ? (
+                              <a
+                                href={`tel:${order.customer_phone}`}
+                                className="text-amber-400 hover:underline font-mono font-semibold"
+                              >
+                                {order.customer_phone}
+                              </a>
+                            ) : (
+                              <span className="text-neutral-500 font-mono text-[10px]">
+                                Not provided
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-800/60 text-[10px] text-neutral-500 font-mono">
+                            <span>
+                              Ref: {order.device_session_id ? order.device_session_id.slice(-8) : order.id.slice(0, 8)}
+                            </span>
+                            <span>
+                              {order.created_at
+                                ? new Date(order.created_at).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })
+                                : ""}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 mb-3 max-h-32 overflow-y-auto pr-1">
+                          {order.items?.map((item, idx) => (
+                            <div key={idx} className="flex items-center justify-between text-xs">
+                              <span className="text-neutral-200 truncate">
+                                <strong className="text-amber-400 font-bold mr-1.5">
+                                  {item.quantity}x
+                                </strong>
+                                {item.title}
+                              </span>
+                              <span className="text-neutral-400 font-mono text-[11px] shrink-0 ml-2">
+                                ₦{(item.price || 0).toLocaleString()}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase text-neutral-400">Total</span>
+                          <span className="font-black text-amber-400 text-base font-mono">
+                            ₦{(order.total_price || 0).toLocaleString()}
                           </span>
                         </div>
                       </div>
 
-                      <div className="w-full h-24 rounded-xl bg-[#12141e] border border-neutral-800 flex items-center justify-center text-2xl mb-3">
-                        📋
-                      </div>
+                      <div className="grid grid-cols-4 gap-1.5 mt-4 pt-3 border-t border-neutral-800/80">
+                        <button
+                          onClick={() => updateOrderStatus(order.id, "Cancelled")}
+                          className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
+                        >
+                          Cancel
+                        </button>
 
-                      <div className="space-y-1.5 mb-3 max-h-32 overflow-y-auto pr-1">
-                        {order.items?.map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-xs">
-                            <span className="text-neutral-200 truncate">
-                              <strong className="text-amber-400 font-bold mr-1.5">
-                                {item.quantity}x
-                              </strong>
-                              {item.title}
-                            </span>
-                            <span className="text-neutral-400 font-mono text-[11px] shrink-0 ml-2">
-                              ₦{(item.price || 0).toLocaleString()}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                        <button
+                          onClick={() => updateOrderStatus(order.id, "Unpaid Walkout")}
+                          title="Flag as Unpaid Walkout"
+                          className="bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-500/40 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
+                        >
+                          Walkout
+                        </button>
 
-                      <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase text-neutral-400">Total</span>
-                        <span className="font-black text-amber-400 text-base font-mono">
-                          ₦{(order.total_price || 0).toLocaleString()}
-                        </span>
+                        <button
+                          onClick={() => handleDeleteOrder(order.id)}
+                          className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
+                        >
+                          Delete
+                        </button>
+
+                        <button
+                          onClick={() => updateOrderStatus(order.id, "Completed")}
+                          className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
+                        >
+                          Done
+                        </button>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-neutral-800/80">
-                      <button
-                        onClick={() => updateOrderStatus(order.id, "Cancelled")}
-                        className="flex-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all"
-                      >
-                        Cancel
-                      </button>
-
-                      <button
-                        onClick={() => handleDeleteOrder(order.id)}
-                        className="flex-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all"
-                      >
-                        Delete
-                      </button>
-
-                      <button
-                        onClick={() => updateOrderStatus(order.id, "Completed")}
-                        className="flex-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all"
-                      >
-                        Complete
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
