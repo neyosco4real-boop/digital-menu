@@ -9,6 +9,8 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
 );
 
+const HIGH_VALUE_THRESHOLD = 15000;
+
 interface MenuItem {
   id: string;
   title: string;
@@ -21,6 +23,17 @@ interface MenuItem {
 
 interface CartItem extends MenuItem {
   quantity: number;
+}
+
+function getOrCreateSessionId(): string {
+  if (typeof window === "undefined") return "server";
+  const key = "vip_menu_session_id";
+  let existing = localStorage.getItem(key);
+  if (!existing) {
+    existing = `sess_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
+    localStorage.setItem(key, existing);
+  }
+  return existing;
 }
 
 export default function CustomerMenuPage() {
@@ -36,7 +49,16 @@ export default function CustomerMenuPage() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [orderSuccess, setOrderSuccess] = useState<boolean>(false);
 
+  // High-value guest accountability modal state
+  const [isGuestModalOpen, setIsGuestModalOpen] = useState<boolean>(false);
+  const [customerName, setCustomerName] = useState<string>("");
+  const [customerPhone, setCustomerPhone] = useState<string>("");
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string>("");
+
   useEffect(() => {
+    setSessionId(getOrCreateSessionId());
+
     async function fetchMenu() {
       const { data, error } = await supabase.from("menu_items").select("*");
       if (!error && data) {
@@ -67,6 +89,9 @@ export default function CustomerMenuPage() {
     return matchesCategory && matchesSearch;
   });
 
+  const cartTotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const requiresGuestDetails = cartTotal >= HIGH_VALUE_THRESHOLD;
+
   const addToCart = (item: MenuItem) => {
     if (item.is_available === false) return;
 
@@ -79,17 +104,18 @@ export default function CustomerMenuPage() {
     });
   };
 
-  const handlePlaceOrder = async () => {
-    if (cart.length === 0) return;
+  const submitOrderToSupabase = async (nameValue: string, phoneValue: string) => {
     setIsSubmitting(true);
-
-    const totalPrice = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
     const orderPayload = {
       table_number: tableNumber,
       items: cart,
-      total_price: totalPrice,
+      total_price: cartTotal,
       status: "Pending",
+      payment_status: "Unpaid",
+      customer_name: nameValue || null,
+      customer_phone: phoneValue || null,
+      device_session_id: sessionId || getOrCreateSessionId(),
     };
 
     const { error } = await supabase.from("orders").insert([orderPayload]);
@@ -99,10 +125,39 @@ export default function CustomerMenuPage() {
     if (!error) {
       setOrderSuccess(true);
       setCart([]);
+      setCustomerName("");
+      setCustomerPhone("");
+      setModalError(null);
+      setIsGuestModalOpen(false);
       setTimeout(() => setOrderSuccess(false), 5000);
     } else {
       alert("Failed to send order. Please try again.");
     }
+  };
+
+  const handleOrderButtonClick = () => {
+    if (cart.length === 0) return;
+
+    if (requiresGuestDetails) {
+      setModalError(null);
+      setIsGuestModalOpen(true);
+    } else {
+      submitOrderToSupabase(customerName.trim(), customerPhone.trim());
+    }
+  };
+
+  const handleModalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = customerName.trim();
+    const trimmedPhone = customerPhone.trim();
+
+    if (!trimmedName || trimmedPhone.length < 7) {
+      setModalError("Please enter both your full name and a valid phone/WhatsApp number.");
+      return;
+    }
+
+    setModalError(null);
+    await submitOrderToSupabase(trimmedName, trimmedPhone);
   };
 
   return (
@@ -134,7 +189,7 @@ export default function CustomerMenuPage() {
         {/* Clean Luxury Header */}
         <div className="text-center mb-8">
           <span className="text-[10px] font-black uppercase tracking-[0.4em] text-amber-400/90 block mb-1">
-- THE PRIVÉ COLLECTION •
+            - THE PRIVÉ COLLECTION •
           </span>
           <h1 className="text-3xl sm:text-4xl font-black tracking-[0.15em] text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 uppercase">
             LUXURY MENU
@@ -291,7 +346,7 @@ export default function CustomerMenuPage() {
               {cart.reduce((a, b) => a + b.quantity, 0)} Selected
             </span>
             <span className="font-black text-amber-300 text-base font-mono">
-              ₦{cart.reduce((acc, item) => acc + item.price * item.quantity, 0).toLocaleString()}
+              ₦{cartTotal.toLocaleString()}
             </span>
           </div>
 
@@ -303,12 +358,94 @@ export default function CustomerMenuPage() {
               Clear
             </button>
             <button
-              onClick={handlePlaceOrder}
+              onClick={handleOrderButtonClick}
               disabled={isSubmitting}
               className="bg-amber-500 hover:bg-amber-400 text-black px-5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all duration-200 shadow-[0_0_15px_rgba(245,158,11,0.3)] active:scale-95"
             >
               {isSubmitting ? "Sending..." : "Order Now →"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* High-Value Order Mandatory Guest Details Modal */}
+      {isGuestModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0b0c12] border border-amber-500/40 rounded-3xl p-5 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+              <div>
+                <span className="text-[9px] font-black uppercase tracking-widest text-amber-400 block">
+                  High-Value Order Verification
+                </span>
+                <h2 className="text-sm font-black uppercase tracking-wide text-white mt-0.5">
+                  Guest Details Required (₦{cartTotal.toLocaleString()})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsGuestModalOpen(false)}
+                className="text-neutral-400 hover:text-white text-base"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-neutral-400 leading-relaxed">
+              For orders of <strong className="text-amber-300">₦{HIGH_VALUE_THRESHOLD.toLocaleString()}</strong> or more on{" "}
+              <strong className="text-white">Suite #{tableNumber}</strong>, please provide your name and phone number before sending the order.
+            </p>
+
+            <form onSubmit={handleModalSubmit} className="space-y-3">
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  placeholder="Enter guest full name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs text-white placeholder-neutral-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
+                  Phone / WhatsApp Number *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  placeholder="e.g. 08012345678"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs text-white placeholder-neutral-500 outline-none"
+                />
+              </div>
+
+              {modalError && (
+                <p className="text-[11px] font-bold text-rose-400">{modalError}</p>
+              )}
+
+              <div className="flex items-center gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsGuestModalOpen(false)}
+                  className="flex-1 bg-neutral-800 text-neutral-300 py-2.5 rounded-xl text-xs font-black uppercase"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex-1 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black py-2.5 rounded-xl text-xs font-black uppercase tracking-wider"
+                >
+                  {isSubmitting ? "Sending..." : "Confirm & Order"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
