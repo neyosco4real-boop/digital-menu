@@ -39,7 +39,9 @@ function getOrCreateSessionId(): string {
 
 export default function CustomerMenuPage() {
   const params = useParams();
-  const tableNumber = (params?.slug as string) || "1";
+  const rawSlug = params?.slug;
+  const tableNumber =
+    (Array.isArray(rawSlug) ? rawSlug[0] : rawSlug)?.trim() || "1";
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("All");
@@ -91,6 +93,12 @@ export default function CustomerMenuPage() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    stopCameraStream();
+    setIsGuestModalOpen(false);
+    setModalError(null);
+  }, [tableNumber]);
 
   const startCamera = async () => {
     setModalError(null);
@@ -297,16 +305,16 @@ export default function CustomerMenuPage() {
       {/* Success Notification Banner */}
       {orderSuccess && (
         <div className="fixed top-4 left-4 right-4 max-w-md mx-auto z-50 bg-emerald-500 text-black font-black text-xs uppercase tracking-widest text-center py-3 px-6 rounded-2xl shadow-xl">
-          ✨ Order Sent for Suite #{tableNumber}!
+          ✨ Order Sent for Table / Suite #{tableNumber}!
         </div>
       )}
 
       <div className="relative z-10 max-w-5xl mx-auto px-4 pt-6">
-        {/* Top VIP Suite Badge */}
+        {/* Top Table / VIP Suite Badge */}
         <div className="flex items-center justify-between mb-6">
           <span className="bg-[#0e0f17] text-amber-400 border border-amber-500/30 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-            VIP Suite #{tableNumber}
+            Table / Suite #{tableNumber}
           </span>
           <span className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">
             Exclusive Dining
@@ -519,7 +527,7 @@ export default function CustomerMenuPage() {
 
             <p className="text-[11px] text-neutral-400 leading-relaxed">
               For orders of <strong className="text-amber-300">₦{HIGH_VALUE_THRESHOLD.toLocaleString()}</strong> or more on{" "}
-              <strong className="text-white">Suite #{tableNumber}</strong>, please enter your details and snap a quick verification photo for order security.
+              <strong className="text-white">Table / Suite #{tableNumber}</strong>, please enter your details and snap a quick verification photo for order security.
             </p>
 
             <form onSubmit={handleModalSubmit} className="space-y-3">
