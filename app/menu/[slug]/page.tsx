@@ -9,6 +9,8 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
 );
 
+const ORDER_COOLDOWN_MS = 5000;
+
 interface MenuItem {
   id: string;
   title: string;
@@ -47,6 +49,7 @@ export default function CustomerMenuPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
   const [orderSuccess, setOrderSuccess] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string>("");
 
@@ -62,6 +65,14 @@ export default function CustomerMenuPage() {
     }
     fetchMenu();
   }, []);
+
+  useEffect(() => {
+    if (cooldownRemaining <= 0) return;
+    const timer = setInterval(() => {
+      setCooldownRemaining((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownRemaining]);
 
   const defaultCategories = ["All", "Restaurant", "Bar", "Hotel"];
   const cleanedDbCategories = menuItems
@@ -98,7 +109,7 @@ export default function CustomerMenuPage() {
   };
 
   const handleOrderButtonClick = async () => {
-    if (cart.length === 0 || isSubmitting) return;
+    if (cart.length === 0 || isSubmitting || cooldownRemaining > 0) return;
     setIsSubmitting(true);
 
     const orderPayload = {
@@ -110,6 +121,7 @@ export default function CustomerMenuPage() {
       customer_name: null,
       customer_phone: null,
       guest_photo_url: null,
+      handled_by: null,
       device_session_id: sessionId || getOrCreateSessionId(),
     };
 
@@ -120,6 +132,7 @@ export default function CustomerMenuPage() {
     if (!error) {
       setOrderSuccess(true);
       setCart([]);
+      setCooldownRemaining(Math.ceil(ORDER_COOLDOWN_MS / 1000));
       setTimeout(() => setOrderSuccess(false), 5000);
     } else {
       alert("Failed to send order. Please try again.");
@@ -155,7 +168,7 @@ export default function CustomerMenuPage() {
         {/* Clean Luxury Header */}
         <div className="text-center mb-8">
           <span className="text-[10px] font-black uppercase tracking-[0.4em] text-amber-400/90 block mb-1">
-- THE PRIVÉ COLLECTION •
+            - THE PRIVÉ COLLECTION •
           </span>
           <h1 className="text-3xl sm:text-4xl font-black tracking-[0.15em] text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 uppercase">
             LUXURY MENU
@@ -325,10 +338,14 @@ export default function CustomerMenuPage() {
             </button>
             <button
               onClick={handleOrderButtonClick}
-              disabled={isSubmitting}
-              className="bg-amber-500 hover:bg-amber-400 text-black px-5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all duration-200 shadow-[0_0_15px_rgba(245,158,11,0.3)] active:scale-95"
+              disabled={isSubmitting || cooldownRemaining > 0}
+              className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-black px-5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all duration-200 shadow-[0_0_15px_rgba(245,158,11,0.3)] active:scale-95"
             >
-              {isSubmitting ? "Sending..." : "Order Now →"}
+              {isSubmitting
+                ? "Sending..."
+                : cooldownRemaining > 0
+                ? `Wait ${cooldownRemaining}s`
+                : "Order Now →"}
             </button>
           </div>
         </div>

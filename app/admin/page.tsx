@@ -42,6 +42,7 @@ interface Order {
   customer_name?: string | null;
   customer_phone?: string | null;
   guest_photo_url?: string | null;
+  handled_by?: string | null;
   device_session_id?: string | null;
   payment_status?: string | null;
 }
@@ -53,6 +54,7 @@ export default function AdminDashboard() {
   const [pinError, setPinError] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<"orders" | "menu" | "qrcodes">("orders");
+  const [attendantName, setAttendantName] = useState<string>("");
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -92,7 +94,8 @@ export default function AdminDashboard() {
     if (typeof window === "undefined") return;
     try {
       const AudioContextClass =
-        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
 
       if (!audioCtxRef.current) {
@@ -104,7 +107,7 @@ export default function AdminDashboard() {
       }
 
       const now = ctx.currentTime;
-      const notes = [880, 1174.66]; // A5 -> D6 crisp alert chime
+      const notes = [880, 1174.66];
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -136,7 +139,8 @@ export default function AdminDashboard() {
 
     try {
       const AudioContextClass =
-        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (AudioContextClass) {
         if (!audioCtxRef.current) {
           audioCtxRef.current = new AudioContextClass();
@@ -181,12 +185,23 @@ export default function AdminDashboard() {
       if (sessionStorage.getItem("admin_unlocked") === "true") {
         setIsUnlocked(true);
       }
+      const savedStaff = sessionStorage.getItem("bar_attendant_name");
+      if (savedStaff) {
+        setAttendantName(savedStaff);
+      }
       setBaseUrl(window.location.origin);
       audioRef.current = new Audio(ALERT_SOUND_URL);
       audioRef.current.preload = "auto";
       audioRef.current.load();
     }
   }, []);
+
+  const handleAttendantChange = (value: string) => {
+    setAttendantName(value);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("bar_attendant_name", value);
+    }
+  };
 
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -345,9 +360,20 @@ export default function AdminDashboard() {
   };
 
   const updateOrderStatus = async (id: string, status: string) => {
-    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
+    const staffLabel = attendantName.trim() || null;
 
-    const { error } = await supabase.from("orders").update({ status }).eq("id", id);
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === id ? { ...o, status, handled_by: staffLabel || o.handled_by || null } : o
+      )
+    );
+
+    const updatePayload: { status: string; handled_by?: string | null } = { status };
+    if (staffLabel) {
+      updatePayload.handled_by = staffLabel;
+    }
+
+    const { error } = await supabase.from("orders").update(updatePayload).eq("id", id);
 
     if (error) {
       console.error("Failed to update status in Supabase:", error.message);
@@ -400,6 +426,11 @@ export default function AdminDashboard() {
           }${order.customer_phone ? ` (${order.customer_phone})` : ""}</div>`
         : "";
 
+    const staffName = order.handled_by || attendantName.trim();
+    const staffLine = staffName
+      ? `<div class="center" style="font-size: 10px; margin-top: 2px;">Attendant: ${staffName}</div>`
+      : "";
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
@@ -430,6 +461,7 @@ export default function AdminDashboard() {
           <div class="center" style="font-size: 10px; margin-top: 2px;">${orderDate}</div>
           <div class="center" style="font-size: 10px;">Order ID: ${order.id.slice(0, 8).toUpperCase()}</div>
           ${guestLine}
+          ${staffLine}
           <div class="divider"></div>
           <table>
             <tbody>
@@ -706,6 +738,7 @@ export default function AdminDashboard() {
 
     const report = [
       `📊 DAILY SALES SUMMARY (${dateLabel})`,
+      ...(attendantName.trim() ? [`• Attendant on Duty: ${attendantName.trim()}`] : []),
       `• Completed Revenue: ₦${todaysRevenue.toLocaleString()}`,
       `• Completed Orders: ${todaysCompletedOrders.length}`,
       `• Pending Orders: ${todaysPendingOrders.length} (₦${todaysPendingValue.toLocaleString()})`,
@@ -898,9 +931,24 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
-              LIVE ORDERS PANEL
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
+                LIVE ORDERS PANEL
+              </h2>
+
+              <div className="flex items-center gap-2 bg-[#0b0c12] border border-neutral-800 rounded-xl px-3 py-1.5 w-full sm:w-64">
+                <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 shrink-0">
+                  Staff:
+                </span>
+                <input
+                  type="text"
+                  placeholder="Attendant on duty..."
+                  value={attendantName}
+                  onChange={(e) => handleAttendantChange(e.target.value)}
+                  className="bg-transparent text-xs text-white placeholder-neutral-500 outline-none w-full"
+                />
+              </div>
+            </div>
 
             {loading ? (
               <div className="text-center py-12 text-amber-500/70 text-xs font-black uppercase tracking-widest animate-pulse">
@@ -953,44 +1001,16 @@ export default function AdminDashboard() {
                           </div>
                         </div>
 
-                        {/* Guest Accountability Info */}
+                        {/* Order & Staff Accountability Info */}
                         <div className="bg-[#12141e] border border-neutral-800/90 rounded-xl p-2.5 mb-3 text-[11px] space-y-1">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-neutral-400 text-[10px] uppercase font-bold">
-                              Guest:
+                              Attendant:
                             </span>
-                            <span className="text-white font-semibold truncate">
-                              {order.customer_name || "Not provided"}
+                            <span className="text-amber-300 font-semibold truncate">
+                              {order.handled_by || "Unassigned"}
                             </span>
                           </div>
-
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-neutral-400 text-[10px] uppercase font-bold">
-                              Phone:
-                            </span>
-                            {order.customer_phone ? (
-                              <a
-                                href={`tel:${order.customer_phone}`}
-                                className="text-amber-400 hover:underline font-mono font-semibold"
-                              >
-                                {order.customer_phone}
-                              </a>
-                            ) : (
-                              <span className="text-neutral-500 font-mono text-[10px]">
-                                Not provided
-                              </span>
-                            )}
-                          </div>
-
-                          {order.guest_photo_url && (
-                            <div className="pt-1.5">
-                              <img
-                                src={order.guest_photo_url}
-                                alt={order.customer_name || "Guest verification"}
-                                className="w-full h-28 object-cover rounded-lg border border-neutral-700"
-                              />
-                            </div>
-                          )}
 
                           <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-800/60 text-[10px] text-neutral-500 font-mono">
                             <span>
