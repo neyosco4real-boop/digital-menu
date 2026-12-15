@@ -14,6 +14,7 @@ const supabase = createClient(
 const STORAGE_BUCKET = "menu-images";
 const ADMIN_PIN = process.env.NEXT_PUBLIC_ADMIN_PIN || "1234";
 const ALERT_SOUND_URL = "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
+const SHIFT_START_HOUR = 8; // 8:00 AM to 8:00 AM 24-hour shift
 
 interface MenuItem {
   id: string;
@@ -54,6 +55,20 @@ interface RevenueLedgerEntry {
   total_price: number;
   handled_by?: string | null;
   completed_at: string;
+}
+
+function getCurrentShiftWindow(now = new Date(), shiftStartHour = SHIFT_START_HOUR) {
+  const shiftStart = new Date(now);
+  shiftStart.setHours(shiftStartHour, 0, 0, 0);
+
+  if (now < shiftStart) {
+    shiftStart.setDate(shiftStart.getDate() - 1);
+  }
+
+  const shiftEnd = new Date(shiftStart);
+  shiftEnd.setDate(shiftEnd.getDate() + 1);
+
+  return { shiftStart, shiftEnd };
 }
 
 export default function AdminDashboard() {
@@ -431,7 +446,12 @@ export default function AdminDashboard() {
   };
 
   const handleDeleteOrder = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this order card from the live view? Completed revenue in the ledger will remain intact.")) return;
+    if (
+      !confirm(
+        "Are you sure you want to delete this order card from the live view? Completed revenue in the ledger will remain intact."
+      )
+    )
+      return;
     const { error } = await supabase.from("orders").delete().eq("id", id);
     if (!error) {
       knownOrderIdsRef.current.delete(id);
@@ -753,25 +773,26 @@ export default function AdminDashboard() {
   const isOpenOrderStatus = (status?: string) =>
     status !== "Completed" && status !== "Cancelled" && status !== "Unpaid Walkout";
 
-  // Tamper-Proof Revenue Metrics from revenue_ledger
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  // 8:00 AM to 8:00 AM 24-hour shift window
+  const { shiftStart, shiftEnd } = getCurrentShiftWindow(new Date(), SHIFT_START_HOUR);
 
   const todaysLedgerEntries = ledgerEntries.filter((entry) => {
     if (!entry.completed_at) return false;
-    return new Date(entry.completed_at) >= todayStart;
+    const completedTime = new Date(entry.completed_at);
+    return completedTime >= shiftStart && completedTime < shiftEnd;
   });
 
   const todaysOrders = orders.filter((o) => {
     if (!o.created_at) return false;
-    return new Date(o.created_at) >= todayStart;
+    const createdTime = new Date(o.created_at);
+    return createdTime >= shiftStart && createdTime < shiftEnd;
   });
 
   const todaysPendingOrders = todaysOrders.filter((o) => isOpenOrderStatus(o.status));
   const todaysWalkoutOrders = todaysOrders.filter((o) => o.status === "Unpaid Walkout");
 
   const activeOrderIds = new Set(orders.map((o) => o.id));
-  const deletedCompletedCount = ledgerEntries.filter(
+  const deletedCompletedCount = todaysLedgerEntries.filter(
     (entry) => !activeOrderIds.has(entry.order_id)
   ).length;
 
@@ -788,21 +809,24 @@ export default function AdminDashboard() {
     0
   );
 
-  const handleCopyDailyReport = () => {
-    const dateLabel = new Date().toLocaleDateString("en-NG", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+  const shiftLabel = `${shiftStart.toLocaleDateString("en-NG", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  })} 8:00 AM → ${shiftEnd.toLocaleDateString("en-NG", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  })} 8:00 AM`;
 
+  const handleCopyDailyReport = () => {
     const report = [
-      `📊 DAILY SALES SUMMARY (${dateLabel})`,
+      `📊 SHIFT SALES SUMMARY (${shiftLabel})`,
       ...(attendantName.trim() ? [`• Attendant on Duty: ${attendantName.trim()}`] : []),
-      `• Completed Revenue: ₦${todaysRevenue.toLocaleString()}`,
-      `• Completed Orders: ${todaysLedgerEntries.length}`,
-      `• Pending Orders: ${todaysPendingOrders.length} (₦${todaysPendingValue.toLocaleString()})`,
-      `• Walkouts Today: ${todaysWalkoutOrders.length}`,
+      `• Shift Revenue (8am–8am): ₦${todaysRevenue.toLocaleString()}`,
+      `• Completed Orders (Shift): ${todaysLedgerEntries.length}`,
+      `• Pending Orders (Shift): ${todaysPendingOrders.length} (₦${todaysPendingValue.toLocaleString()})`,
+      `• Walkouts (Shift): ${todaysWalkoutOrders.length}`,
       ...(deletedCompletedCount > 0
         ? [`• Deleted Completed Order Cards (Preserved in Revenue): ${deletedCompletedCount}`]
         : []),
@@ -923,19 +947,14 @@ export default function AdminDashboard() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-800/80 pb-3">
                 <div>
                   <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
-                    💰 DAILY REVENUE SUMMARY (AUDIT PROTECTED)
+                    💰 DAILY REVENUE SUMMARY (8:00 AM – 8:00 AM SHIFT)
                   </h2>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
-                    {new Date().toLocaleDateString("en-NG", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {shiftLabel}
                     {deletedCompletedCount > 0
                       ? ` • ${deletedCompletedCount} deleted completed card${
                           deletedCompletedCount === 1 ? "" : "s"
-                        } still counted in revenue`
+                        } still counted in shift revenue`
                       : ""}
                   </p>
                 </div>
@@ -957,7 +976,7 @@ export default function AdminDashboard() {
                     ₦{todaysRevenue.toLocaleString()}
                   </span>
                   <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    From {todaysLedgerEntries.length} completed
+                    From {todaysLedgerEntries.length} completed (8am–8am)
                   </span>
                 </div>
 
@@ -981,7 +1000,7 @@ export default function AdminDashboard() {
                     {todaysWalkoutOrders.length}
                   </span>
                   <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    Of {todaysOrders.length} total today
+                    Of {todaysOrders.length} in current shift
                   </span>
                 </div>
 
@@ -1093,7 +1112,10 @@ export default function AdminDashboard() {
 
                           <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-800/60 text-[10px] text-neutral-500 font-mono">
                             <span>
-                              Ref: {order.device_session_id ? order.device_session_id.slice(-8) : order.id.slice(0, 8)}
+                              Ref:{" "}
+                              {order.device_session_id
+                                ? order.device_session_id.slice(-8)
+                                : order.id.slice(0, 8)}
                             </span>
                             <span>
                               {order.created_at
@@ -1123,7 +1145,9 @@ export default function AdminDashboard() {
                         </div>
 
                         <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between">
-                          <span className="text-[10px] font-black uppercase text-neutral-400">Total</span>
+                          <span className="text-[10px] font-black uppercase text-neutral-400">
+                            Total
+                          </span>
                           <span className="font-black text-amber-400 text-base font-mono">
                             ₦{(order.total_price || 0).toLocaleString()}
                           </span>
@@ -1322,7 +1346,9 @@ export default function AdminDashboard() {
               <h3 className="text-sm font-black text-amber-400 uppercase tracking-wide">
                 {editingItem ? "Edit Menu Item" : "Add New Menu Item"}
               </h3>
-              <button onClick={closeModal} className="text-neutral-400 hover:text-white text-base">✕</button>
+              <button onClick={closeModal} className="text-neutral-400 hover:text-white text-base">
+                ✕
+              </button>
             </div>
 
             <form onSubmit={handleSaveMenuItem} className="space-y-3">
