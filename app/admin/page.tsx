@@ -47,6 +47,15 @@ interface Order {
   payment_status?: string | null;
 }
 
+interface RevenueLedgerEntry {
+  id: string;
+  order_id: string;
+  table_number?: string | null;
+  total_price: number;
+  handled_by?: string | null;
+  completed_at: string;
+}
+
 export default function AdminDashboard() {
   // PIN Lock State
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
@@ -57,6 +66,7 @@ export default function AdminDashboard() {
   const [attendantName, setAttendantName] = useState<string>("");
 
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ledgerEntries, setLedgerEntries] = useState<RevenueLedgerEntry[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -230,9 +240,10 @@ export default function AdminDashboard() {
     async (manualRefresh = false) => {
       if (manualRefresh) setIsRefreshing(true);
 
-      const [ordersRes, menuRes] = await Promise.all([
+      const [ordersRes, menuRes, ledgerRes] = await Promise.all([
         supabase.from("orders").select("*").order("created_at", { ascending: false }),
         supabase.from("menu_items").select("*").order("created_at", { ascending: false }),
+        supabase.from("revenue_ledger").select("*").order("completed_at", { ascending: false }),
       ]);
 
       if (!ordersRes.error && ordersRes.data) {
@@ -256,6 +267,10 @@ export default function AdminDashboard() {
 
       if (!menuRes.error && menuRes.data) {
         setMenuItems(menuRes.data as MenuItem[]);
+      }
+
+      if (!ledgerRes.error && ledgerRes.data) {
+        setLedgerEntries(ledgerRes.data as RevenueLedgerEntry[]);
       }
 
       setLoading(false);
@@ -306,6 +321,7 @@ export default function AdminDashboard() {
           setOrders((prev) =>
             prev.map((o) => (o.id === updatedOrd.id ? updatedOrd : o))
           );
+          fetchAllData();
         }
       )
       .on(
@@ -317,7 +333,13 @@ export default function AdminDashboard() {
             knownOrderIdsRef.current.delete(deletedId);
             setOrders((prev) => prev.filter((o) => o.id !== deletedId));
           }
+          fetchAllData();
         }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "revenue_ledger" },
+        () => fetchAllData()
       )
       .on(
         "postgres_changes",
@@ -400,15 +422,21 @@ export default function AdminDashboard() {
     if (error) {
       console.error("Failed to update status in Supabase:", error.message);
       fetchAllData();
+      return;
+    }
+
+    if (status === "Completed") {
+      await fetchAllData();
     }
   };
 
   const handleDeleteOrder = async (id: string) => {
-    if (!confirm("Are you sure you want to permanently delete this order?")) return;
+    if (!confirm("Are you sure you want to delete this order card from the live view? Completed revenue in the ledger will remain intact.")) return;
     const { error } = await supabase.from("orders").delete().eq("id", id);
     if (!error) {
       knownOrderIdsRef.current.delete(id);
       setOrders((prev) => prev.filter((o) => o.id !== id));
+      await fetchAllData();
     }
   };
 
@@ -725,30 +753,40 @@ export default function AdminDashboard() {
   const isOpenOrderStatus = (status?: string) =>
     status !== "Completed" && status !== "Cancelled" && status !== "Unpaid Walkout";
 
-  // Daily & All-Time Revenue Metrics
+  // Tamper-Proof Revenue Metrics from revenue_ledger
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
+
+  const todaysLedgerEntries = ledgerEntries.filter((entry) => {
+    if (!entry.completed_at) return false;
+    return new Date(entry.completed_at) >= todayStart;
+  });
 
   const todaysOrders = orders.filter((o) => {
     if (!o.created_at) return false;
     return new Date(o.created_at) >= todayStart;
   });
 
-  const todaysCompletedOrders = todaysOrders.filter((o) => o.status === "Completed");
   const todaysPendingOrders = todaysOrders.filter((o) => isOpenOrderStatus(o.status));
   const todaysWalkoutOrders = todaysOrders.filter((o) => o.status === "Unpaid Walkout");
 
-  const todaysRevenue = todaysCompletedOrders.reduce(
-    (sum, o) => sum + (Number(o.total_price) || 0),
+  const activeOrderIds = new Set(orders.map((o) => o.id));
+  const deletedCompletedCount = ledgerEntries.filter(
+    (entry) => !activeOrderIds.has(entry.order_id)
+  ).length;
+
+  const todaysRevenue = todaysLedgerEntries.reduce(
+    (sum, entry) => sum + (Number(entry.total_price) || 0),
     0
   );
   const todaysPendingValue = todaysPendingOrders.reduce(
     (sum, o) => sum + (Number(o.total_price) || 0),
     0
   );
-  const allTimeCompletedRevenue = orders
-    .filter((o) => o.status === "Completed")
-    .reduce((sum, o) => sum + (Number(o.total_price) || 0), 0);
+  const allTimeCompletedRevenue = ledgerEntries.reduce(
+    (sum, entry) => sum + (Number(entry.total_price) || 0),
+    0
+  );
 
   const handleCopyDailyReport = () => {
     const dateLabel = new Date().toLocaleDateString("en-NG", {
@@ -762,9 +800,12 @@ export default function AdminDashboard() {
       `📊 DAILY SALES SUMMARY (${dateLabel})`,
       ...(attendantName.trim() ? [`• Attendant on Duty: ${attendantName.trim()}`] : []),
       `• Completed Revenue: ₦${todaysRevenue.toLocaleString()}`,
-      `• Completed Orders: ${todaysCompletedOrders.length}`,
+      `• Completed Orders: ${todaysLedgerEntries.length}`,
       `• Pending Orders: ${todaysPendingOrders.length} (₦${todaysPendingValue.toLocaleString()})`,
       `• Walkouts Today: ${todaysWalkoutOrders.length}`,
+      ...(deletedCompletedCount > 0
+        ? [`• Deleted Completed Order Cards (Preserved in Revenue): ${deletedCompletedCount}`]
+        : []),
       `• All-Time Completed Revenue: ₦${allTimeCompletedRevenue.toLocaleString()}`,
     ].join("\n");
 
@@ -882,7 +923,7 @@ export default function AdminDashboard() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-800/80 pb-3">
                 <div>
                   <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
-                    💰 DAILY REVENUE SUMMARY
+                    💰 DAILY REVENUE SUMMARY (AUDIT PROTECTED)
                   </h2>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
                     {new Date().toLocaleDateString("en-NG", {
@@ -891,6 +932,11 @@ export default function AdminDashboard() {
                       month: "short",
                       year: "numeric",
                     })}
+                    {deletedCompletedCount > 0
+                      ? ` • ${deletedCompletedCount} deleted completed card${
+                          deletedCompletedCount === 1 ? "" : "s"
+                        } still counted in revenue`
+                      : ""}
                   </p>
                 </div>
 
@@ -911,7 +957,7 @@ export default function AdminDashboard() {
                     ₦{todaysRevenue.toLocaleString()}
                   </span>
                   <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    From {todaysCompletedOrders.length} completed
+                    From {todaysLedgerEntries.length} completed
                   </span>
                 </div>
 
@@ -947,7 +993,7 @@ export default function AdminDashboard() {
                     ₦{allTimeCompletedRevenue.toLocaleString()}
                   </span>
                   <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    Total completed sales
+                    Tamper-proof ledger total
                   </span>
                 </div>
               </div>
