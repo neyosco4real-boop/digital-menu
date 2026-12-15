@@ -359,6 +359,28 @@ export default function AdminDashboard() {
     }
   };
 
+  const assignOrderAttendant = async (orderId: string) => {
+    const staffLabel = attendantName.trim();
+    if (!staffLabel) {
+      alert("Enter an attendant name in the STAFF box first.");
+      return;
+    }
+
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, handled_by: staffLabel } : o))
+    );
+
+    const { error } = await supabase
+      .from("orders")
+      .update({ handled_by: staffLabel })
+      .eq("id", orderId);
+
+    if (error) {
+      console.error("Failed to assign attendant:", error.message);
+      fetchAllData();
+    }
+  };
+
   const updateOrderStatus = async (id: string, status: string) => {
     const staffLabel = attendantName.trim() || null;
 
@@ -426,10 +448,10 @@ export default function AdminDashboard() {
           }${order.customer_phone ? ` (${order.customer_phone})` : ""}</div>`
         : "";
 
-    const staffName = order.handled_by || attendantName.trim();
+    const staffName = (order.handled_by || attendantName || "").trim();
     const staffLine = staffName
       ? `<div class="center" style="font-size: 10px; margin-top: 2px;">Attendant: ${staffName}</div>`
-      : "";
+      : `<div class="center" style="font-size: 10px; margin-top: 2px;">Attendant: Unassigned</div>`;
 
     printWindow.document.write(`
       <!DOCTYPE html>
@@ -1007,9 +1029,20 @@ export default function AdminDashboard() {
                             <span className="text-neutral-400 text-[10px] uppercase font-bold">
                               Attendant:
                             </span>
-                            <span className="text-amber-300 font-semibold truncate">
-                              {order.handled_by || "Unassigned"}
-                            </span>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="text-amber-300 font-semibold truncate">
+                                {order.handled_by || attendantName.trim() || "Unassigned"}
+                              </span>
+                              {!order.handled_by && (
+                                <button
+                                  type="button"
+                                  onClick={() => assignOrderAttendant(order.id)}
+                                  className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0"
+                                >
+                                  Assign
+                                </button>
+                              )}
+                            </div>
                           </div>
 
                           <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-800/60 text-[10px] text-neutral-500 font-mono">
