@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 
@@ -13,6 +13,7 @@ const supabase = createClient(
 
 const STORAGE_BUCKET = "menu-images";
 const ADMIN_PIN = process.env.NEXT_PUBLIC_ADMIN_PIN || "1234";
+const ALERT_SOUND_URL = "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
 
 interface MenuItem {
   id: string;
@@ -77,8 +78,103 @@ export default function AdminDashboard() {
     is_available: true,
   });
 
-  const prevOrderCountRef = useRef<number>(0);
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
+  const hasInitialOrdersLoadedRef = useRef<boolean>(false);
+  const soundEnabledRef = useRef<boolean>(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  const playSynthChime = useCallback(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const AudioContextClass =
+        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioContextClass();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+
+      const now = ctx.currentTime;
+      const notes = [880, 1174.66]; // A5 -> D6 crisp alert chime
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.32);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.34);
+      });
+    } catch {
+      // Ignore audio context errors if blocked
+    }
+  }, []);
+
+  const unlockAudio = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (!audioRef.current) {
+      audioRef.current = new Audio(ALERT_SOUND_URL);
+      audioRef.current.preload = "auto";
+    }
+    audioRef.current.load();
+
+    try {
+      const AudioContextClass =
+        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioContextClass) {
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioContextClass();
+        }
+        if (audioCtxRef.current.state === "suspended") {
+          audioCtxRef.current.resume().catch(() => {});
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const playAlertSound = useCallback(
+    (force = false) => {
+      if (!force && !soundEnabledRef.current) return;
+
+      unlockAudio();
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(() => {
+          playSynthChime();
+        });
+      } else {
+        playSynthChime();
+      }
+    },
+    [playSynthChime, unlockAudio]
+  );
+
+  const triggerOrderNotification = useCallback(
+    (tableNum?: string) => {
+      setNewOrderAlert(`🔔 NEW ORDER RECEIVED FOR TABLE #${tableNum || "1"}!`);
+      playAlertSound(false);
+      setTimeout(() => setNewOrderAlert(null), 8000);
+    },
+    [playAlertSound]
+  );
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -86,18 +182,23 @@ export default function AdminDashboard() {
         setIsUnlocked(true);
       }
       setBaseUrl(window.location.origin);
-      audioRef.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
+      audioRef.current = new Audio(ALERT_SOUND_URL);
+      audioRef.current.preload = "auto";
       audioRef.current.load();
     }
   }, []);
 
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    unlockAudio();
     if (pinInput.trim() === ADMIN_PIN) {
       sessionStorage.setItem("admin_unlocked", "true");
       setIsUnlocked(true);
       setPinError(false);
       setPinInput("");
+      if (soundEnabledRef.current) {
+        playSynthChime();
+      }
     } else {
       setPinError(true);
       setPinInput("");
@@ -110,50 +211,51 @@ export default function AdminDashboard() {
     setPinInput("");
   };
 
-  const playAlertSound = () => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch((err) => {
-        console.warn("Audio autoplay restricted by browser gesture policy:", err);
-      });
-    }
-  };
+  const fetchAllData = useCallback(
+    async (manualRefresh = false) => {
+      if (manualRefresh) setIsRefreshing(true);
 
-  const triggerOrderNotification = (tableNum: string) => {
-    setNewOrderAlert(`🔔 NEW ORDER RECEIVED FOR TABLE #${tableNum || "1"}!`);
-    playAlertSound();
-    setTimeout(() => setNewOrderAlert(null), 8000);
-  };
+      const [ordersRes, menuRes] = await Promise.all([
+        supabase.from("orders").select("*").order("created_at", { ascending: false }),
+        supabase.from("menu_items").select("*").order("created_at", { ascending: false }),
+      ]);
 
-  const fetchAllData = async (manualRefresh = false) => {
-    if (manualRefresh) setIsRefreshing(true);
+      if (!ordersRes.error && ordersRes.data) {
+        const fetchedOrders = ordersRes.data as Order[];
 
-    const [ordersRes, menuRes] = await Promise.all([
-      supabase.from("orders").select("*").order("created_at", { ascending: false }),
-      supabase.from("menu_items").select("*").order("created_at", { ascending: false }),
-    ]);
+        if (!hasInitialOrdersLoadedRef.current) {
+          knownOrderIdsRef.current = new Set(fetchedOrders.map((o) => o.id));
+          hasInitialOrdersLoadedRef.current = true;
+        } else {
+          const brandNewOrders = fetchedOrders.filter(
+            (o) => !knownOrderIdsRef.current.has(o.id)
+          );
+          if (brandNewOrders.length > 0) {
+            brandNewOrders.forEach((o) => knownOrderIdsRef.current.add(o.id));
+            triggerOrderNotification(brandNewOrders[0]?.table_number);
+          }
+        }
 
-    if (!ordersRes.error && ordersRes.data) {
-      if (prevOrderCountRef.current > 0 && ordersRes.data.length > prevOrderCountRef.current) {
-        const latestOrder = ordersRes.data[0];
-        triggerOrderNotification(latestOrder?.table_number);
+        setOrders(fetchedOrders);
       }
-      prevOrderCountRef.current = ordersRes.data.length;
-      setOrders(ordersRes.data as Order[]);
-    }
 
-    if (!menuRes.error && menuRes.data) {
-      setMenuItems(menuRes.data as MenuItem[]);
-    }
+      if (!menuRes.error && menuRes.data) {
+        setMenuItems(menuRes.data as MenuItem[]);
+      }
 
-    setLoading(false);
-    setIsRefreshing(false);
-  };
+      setLoading(false);
+      setIsRefreshing(false);
+    },
+    [triggerOrderNotification]
+  );
 
   const toggleSound = () => {
     const nextState = !soundEnabled;
     setSoundEnabled(nextState);
-    if (nextState) playAlertSound();
+    soundEnabledRef.current = nextState;
+    if (nextState) {
+      playAlertSound(true);
+    }
   };
 
   useEffect(() => {
@@ -168,8 +270,38 @@ export default function AdminDashboard() {
         { event: "INSERT", schema: "public", table: "orders" },
         (payload) => {
           const newOrd = payload.new as Order;
-          setOrders((prev) => [newOrd, ...prev]);
-          triggerOrderNotification(newOrd.table_number);
+          const alreadySeen = knownOrderIdsRef.current.has(newOrd.id);
+          knownOrderIdsRef.current.add(newOrd.id);
+
+          setOrders((prev) => {
+            if (prev.some((o) => o.id === newOrd.id)) return prev;
+            return [newOrd, ...prev];
+          });
+
+          if (!alreadySeen) {
+            triggerOrderNotification(newOrd.table_number);
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders" },
+        (payload) => {
+          const updatedOrd = payload.new as Order;
+          setOrders((prev) =>
+            prev.map((o) => (o.id === updatedOrd.id ? updatedOrd : o))
+          );
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "orders" },
+        (payload) => {
+          const deletedId = (payload.old as { id?: string })?.id;
+          if (deletedId) {
+            knownOrderIdsRef.current.delete(deletedId);
+            setOrders((prev) => prev.filter((o) => o.id !== deletedId));
+          }
         }
       )
       .on(
@@ -179,10 +311,23 @@ export default function AdminDashboard() {
       )
       .subscribe();
 
+    const pollInterval = setInterval(() => {
+      fetchAllData();
+    }, 4000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchAllData();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
+      clearInterval(pollInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       supabase.removeChannel(channel);
     };
-  }, [isUnlocked]);
+  }, [isUnlocked, fetchAllData, triggerOrderNotification]);
 
   const deleteStorageFileFromUrl = async (url?: string | null) => {
     if (!url) return;
@@ -214,6 +359,7 @@ export default function AdminDashboard() {
     if (!confirm("Are you sure you want to permanently delete this order?")) return;
     const { error } = await supabase.from("orders").delete().eq("id", id);
     if (!error) {
+      knownOrderIdsRef.current.delete(id);
       setOrders((prev) => prev.filter((o) => o.id !== id));
     }
   };
@@ -459,7 +605,7 @@ export default function AdminDashboard() {
       anchor.click();
       document.body.removeChild(anchor);
       URL.revokeObjectURL(blobUrl);
-    } catch (err) {
+    } catch {
       window.open(qrApiUrl, "_blank");
     }
   };
@@ -573,11 +719,19 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-20">
+    <div
+      onClick={unlockAudio}
+      className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-20"
+    >
       {newOrderAlert && (
         <div className="bg-amber-500 text-black px-4 py-2.5 font-black text-xs uppercase tracking-widest text-center shadow-2xl animate-bounce sticky top-0 z-50 border-b border-black flex items-center justify-center gap-3">
           <span>{newOrderAlert}</span>
-          <button onClick={playAlertSound} className="underline text-[10px] bg-black text-amber-400 px-2 py-0.5 rounded">Test Sound</button>
+          <button
+            onClick={() => playAlertSound(true)}
+            className="underline text-[10px] bg-black text-amber-400 px-2 py-0.5 rounded"
+          >
+            Test Sound
+          </button>
         </div>
       )}
 
