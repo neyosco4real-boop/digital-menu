@@ -716,12 +716,12 @@ export default function AdminDashboard() {
     `${baseUrl}/menu/${selectedTable}`
   )}&color=f59e0b&bgcolor=0b0c12`;
 
-  // PIN Lock Gate View
+  // Glassmorphic PIN Lock Gate View
   if (!isUnlocked) {
     return (
-      <div className="min-h-screen bg-[#030406] text-white font-sans flex items-center justify-center p-4">
-        <div className="bg-[#0b0c12] border border-amber-500/40 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-5 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-2xl mx-auto">
+      <div className="min-h-screen bg-[radial-gradient(circle_at_20%_15%,rgba(245,158,11,0.16),transparent_40%),radial-gradient(circle_at_80%_80%,rgba(16,185,129,0.09),transparent_42%),linear-gradient(180deg,#07080d_0%,#030406_100%)] text-white font-sans flex items-center justify-center p-4">
+        <div className="bg-white/[0.04] backdrop-blur-2xl border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.1)] rounded-3xl p-7 w-full max-w-sm space-y-5 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 backdrop-blur-md border border-amber-400/30 shadow-[0_0_25px_rgba(245,158,11,0.2)] flex items-center justify-center text-2xl mx-auto">
             🔐
           </div>
           <div>
@@ -744,7 +744,7 @@ export default function AdminDashboard() {
                 setPinInput(e.target.value);
                 if (pinError) setPinError(false);
               }}
-              className="w-full bg-[#12141e] border border-neutral-800 focus:border-amber-500 rounded-xl px-4 py-3 text-center text-lg font-mono tracking-[0.4em] text-white outline-none"
+              className="w-full bg-white/[0.04] backdrop-blur-md border border-white/10 focus:border-amber-400/60 focus:bg-white/[0.06] rounded-2xl px-4 py-3 text-center text-lg font-mono tracking-[0.4em] text-white outline-none transition-all"
             />
             {pinError && (
               <p className="text-[11px] font-bold text-rose-400">
@@ -753,7 +753,7 @@ export default function AdminDashboard() {
             )}
             <button
               type="submit"
-              className="w-full bg-amber-500 hover:bg-amber-400 text-black py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              className="w-full bg-amber-500/90 hover:bg-amber-400 text-black py-3 rounded-2xl text-xs font-black uppercase tracking-wider shadow-[0_8px_24px_rgba(245,158,11,0.28)] transition-all"
             >
               Unlock Dashboard
             </button>
@@ -761,7 +761,7 @@ export default function AdminDashboard() {
 
           <Link
             href="/menu/1"
-            className="inline-block text-[11px] text-neutral-500 hover:text-amber-400 font-bold uppercase tracking-wider"
+            className="inline-block text-[11px] text-neutral-400 hover:text-amber-400 font-bold uppercase tracking-wider transition-colors"
           >
             ← Back to Customer Menu
           </Link>
@@ -841,24 +841,25 @@ export default function AdminDashboard() {
   return (
     <div
       onClick={unlockAudio}
-      className="min-h-screen bg-[#030406] text-white font-sans selection:bg-amber-500/30 pb-20"
+      className="min-h-screen bg-[radial-gradient(circle_at_12%_8%,rgba(245,158,11,0.14),transparent_38%),radial-gradient(circle_at_88%_18%,rgba(16,185,129,0.08),transparent_40%),linear-gradient(180deg,#08090e_0%,#030406_100%)] text-white font-sans selection:bg-amber-500/30 pb-20 tabular-nums"
     >
       {newOrderAlert && (
-        <div className="bg-amber-500 text-black px-4 py-2.5 font-black text-xs uppercase tracking-widest text-center shadow-2xl animate-bounce sticky top-0 z-50 border-b border-black flex items-center justify-center gap-3">
+        <div className="bg-amber-500/95 backdrop-blur-md text-black px-4 py-2.5 font-black text-xs uppercase tracking-widest text-center shadow-2xl animate-bounce sticky top-0 z-50 border-b border-black/20 flex items-center justify-center gap-3">
           <span>{newOrderAlert}</span>
           <button
             onClick={() => playAlertSound(true)}
-            className="underline text-[10px] bg-black text-amber-400 px-2 py-0.5 rounded"
+            className="underline text-[10px] bg-black/90 text-amber-400 px-2.5 py-0.5 rounded-lg"
           >
             Test Sound
           </button>
         </div>
       )}
 
-      <header className="sticky top-0 z-40 bg-[#0b0c12]/95 backdrop-blur-xl border-b border-neutral-800/90 px-4 md:px-8 py-3.5 shadow-2xl">
+      {/* Glassmorphic Header */}
+      <header className="sticky top-0 z-40 bg-[#0b0c12]/70 backdrop-blur-2xl border-b border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.45)] px-4 md:px-8 py-3.5">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_10px_#f59e0b]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_#f59e0b]" />
             <h1 className="text-lg font-black tracking-tight text-white uppercase">
               ADMIN CONTROL CENTER
             </h1>
@@ -867,17 +868,17 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2 flex-wrap justify-center">
             <Link
               href="/menu/1?from=admin"
-              className="bg-[#12141e] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              className="bg-white/[0.05] hover:bg-white/[0.1] backdrop-blur-md text-amber-300 border border-amber-400/25 px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
             >
               🌐 Customer View
             </Link>
 
             <button
               onClick={toggleSound}
-              className={`px-3 py-1.5 text-xs font-black uppercase rounded-xl border transition-all ${
+              className={`px-3.5 py-1.5 text-xs font-black uppercase rounded-xl border backdrop-blur-md transition-all ${
                 soundEnabled
-                  ? "bg-amber-500/20 text-amber-400 border-amber-500/50"
-                  : "bg-[#12141e] text-neutral-400 border-neutral-800"
+                  ? "bg-amber-500/15 text-amber-300 border-amber-400/35 shadow-[0_0_16px_rgba(245,158,11,0.14)]"
+                  : "bg-white/[0.04] text-neutral-400 border-white/10 hover:bg-white/[0.08]"
               }`}
             >
               {soundEnabled ? "🔔 Alarm Active" : "🔕 Muted"}
@@ -886,7 +887,7 @@ export default function AdminDashboard() {
             <button
               onClick={() => fetchAllData(true)}
               disabled={isRefreshing}
-              className="bg-amber-500 hover:bg-amber-400 text-black px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              className="bg-amber-500/90 hover:bg-amber-400 text-black px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-[0_4px_18px_rgba(245,158,11,0.25)] transition-all"
             >
               {isRefreshing ? "Refreshing..." : "🔄 Refresh"}
             </button>
@@ -894,7 +895,7 @@ export default function AdminDashboard() {
             <button
               onClick={handleLockAdmin}
               title="Lock Admin Dashboard"
-              className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              className="bg-rose-500/10 hover:bg-rose-500/20 backdrop-blur-md text-rose-300 border border-rose-400/25 px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
             >
               🔒 Lock
             </button>
@@ -902,14 +903,15 @@ export default function AdminDashboard() {
         </div>
       </header>
 
+      {/* Glassmorphic Navigation Tabs */}
       <div className="max-w-6xl mx-auto px-4 md:px-8 mt-5">
-        <div className="flex items-center gap-2 border-b border-neutral-800 pb-3 overflow-x-auto">
+        <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5 overflow-x-auto">
           <button
             onClick={() => setActiveTab("orders")}
             className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
               activeTab === "orders"
-                ? "bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.3)]"
-                : "bg-[#0b0c12] text-neutral-400 border border-neutral-800"
+                ? "bg-amber-500/95 text-black shadow-[0_0_20px_rgba(245,158,11,0.35)]"
+                : "bg-white/[0.04] hover:bg-white/[0.08] backdrop-blur-md text-neutral-300 border border-white/10"
             }`}
           >
             📋 Live Orders ({orders.filter((o) => isOpenOrderStatus(o.status)).length})
@@ -919,8 +921,8 @@ export default function AdminDashboard() {
             onClick={() => setActiveTab("menu")}
             className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
               activeTab === "menu"
-                ? "bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.3)]"
-                : "bg-[#0b0c12] text-neutral-400 border border-neutral-800"
+                ? "bg-amber-500/95 text-black shadow-[0_0_20px_rgba(245,158,11,0.35)]"
+                : "bg-white/[0.04] hover:bg-white/[0.08] backdrop-blur-md text-neutral-300 border border-white/10"
             }`}
           >
             🍽️ Menu Items ({menuItems.length})
@@ -930,8 +932,8 @@ export default function AdminDashboard() {
             onClick={() => setActiveTab("qrcodes")}
             className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
               activeTab === "qrcodes"
-                ? "bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.3)]"
-                : "bg-[#0b0c12] text-neutral-400 border border-neutral-800"
+                ? "bg-amber-500/95 text-black shadow-[0_0_20px_rgba(245,158,11,0.35)]"
+                : "bg-white/[0.04] hover:bg-white/[0.08] backdrop-blur-md text-neutral-300 border border-white/10"
             }`}
           >
             📱 QR Generator
@@ -939,184 +941,175 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <main className="max-w-6xl mx-auto px-4 md:px-8 mt-5">
+      <main className="max-w-6xl mx-auto px-4 md:px-8 mt-6">
         {activeTab === "orders" && (
           <div className="space-y-6">
-            {/* Daily Revenue Summary Cards */}
-            <div className="bg-[#0b0c12] border border-amber-500/30 rounded-2xl p-4 md:p-5 shadow-xl space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-800/80 pb-3">
+            {/* Glassmorphic Daily Revenue Summary Panel */}
+            <div className="bg-white/[0.04] backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-3xl p-4 md:p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3.5">
                 <div>
-                  <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
-                    💰 DAILY REVENUE SUMMARY (8:00 AM – 8:00 AM SHIFT)
+                  <h2 className="text-sm font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
+                    <span>💰</span>
+                    <span>DAILY REVENUE SUMMARY (8:00 AM – 8:00 AM SHIFT)</span>
                   </h2>
-                  <p className="text-[11px] text-neutral-400 mt-0.5">
-                    {shiftLabel}
-                    {deletedCompletedCount > 0
-                      ? ` • ${deletedCompletedCount} deleted completed card${
-                          deletedCompletedCount === 1 ? "" : "s"
-                        } still counted in shift revenue`
-                      : ""}
-                  </p>
+                  <p className="text-[11px] text-neutral-400 mt-0.5">{shiftLabel}</p>
                 </div>
 
                 <button
                   onClick={handleCopyDailyReport}
-                  className="bg-[#12141e] hover:bg-neutral-800 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all self-start sm:self-auto"
+                  className="bg-white/[0.05] hover:bg-white/[0.1] backdrop-blur-md text-amber-300 border border-amber-400/25 px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all self-start sm:self-auto"
                 >
-                  {copiedReport ? "✅ Copied Report!" : "📋 Copy Daily Report"}
+                  {copiedReport ? "✅ Report Copied!" : "📋 Copy Daily Report"}
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-[#12141e] border border-emerald-500/30 rounded-xl p-3.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-emerald-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90">
                     Today&apos;s Revenue
-                  </span>
-                  <span className="text-lg md:text-xl font-black text-emerald-400 font-mono mt-1 block">
+                  </p>
+                  <p className="text-2xl font-black text-emerald-400 mt-1.5">
                     ₦{todaysRevenue.toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
+                  </p>
+                  <p className="text-[11px] text-neutral-400 mt-1">
                     From {todaysLedgerEntries.length} completed (8am–8am)
-                  </span>
+                  </p>
                 </div>
 
-                <div className="bg-[#12141e] border border-amber-500/30 rounded-xl p-3.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+                <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-amber-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">
                     Pending Today
-                  </span>
-                  <span className="text-lg md:text-xl font-black text-amber-400 font-mono mt-1 block">
+                  </p>
+                  <p className="text-2xl font-black text-amber-400 mt-1.5">
                     ₦{todaysPendingValue.toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    {todaysPendingOrders.length} active order{todaysPendingOrders.length === 1 ? "" : "s"}
-                  </span>
+                  </p>
+                  <p className="text-[11px] text-neutral-400 mt-1">
+                    {todaysPendingOrders.length} active orders
+                  </p>
                 </div>
 
-                <div className="bg-[#12141e] border border-neutral-800 rounded-xl p-3.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+                <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-rose-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-rose-300/90">
                     Walkouts Today
-                  </span>
-                  <span className="text-lg md:text-xl font-black text-rose-400 font-mono mt-1 block">
+                  </p>
+                  <p className="text-2xl font-black text-rose-400 mt-1.5">
                     {todaysWalkoutOrders.length}
-                  </span>
-                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    Of {todaysOrders.length} in current shift
-                  </span>
+                  </p>
+                  <p className="text-[11px] text-neutral-400 mt-1">Of {todaysOrders.length} in current shift</p>
                 </div>
 
-                <div className="bg-[#12141e] border border-neutral-800 rounded-xl p-3.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">
+                <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-300">
                     All-Time Revenue
-                  </span>
-                  <span className="text-lg md:text-xl font-black text-amber-300 font-mono mt-1 block">
+                  </p>
+                  <p className="text-2xl font-black text-amber-300 mt-1.5">
                     ₦{allTimeCompletedRevenue.toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                    Tamper-proof ledger total
-                  </span>
+                  </p>
+                  <p className="text-[11px] text-neutral-400 mt-1">Tamper-proof ledger total</p>
                 </div>
               </div>
+
+              {deletedCompletedCount > 0 && (
+                <div className="bg-amber-500/10 backdrop-blur-md border border-amber-400/25 rounded-2xl px-4 py-2.5 text-[11px] text-amber-200 font-semibold">
+                  🔒 {deletedCompletedCount} completed order card(s) were removed from the live view
+                  during this shift, and their revenue remains preserved in the ledger.
+                </div>
+              )}
             </div>
 
+            {/* Live Orders Header + Attendant Input */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
+              <h2 className="text-sm font-black uppercase tracking-wider text-amber-300">
                 LIVE ORDERS PANEL
               </h2>
-
-              <div className="flex items-center gap-2 bg-[#0b0c12] border border-neutral-800 rounded-xl px-3 py-1.5 w-full sm:w-64">
-                <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 shrink-0">
+              <div className="flex items-center gap-2 bg-white/[0.04] backdrop-blur-xl border border-white/10 rounded-2xl px-3.5 py-2 shadow-lg">
+                <label
+                  htmlFor="attendant-input"
+                  className="text-[11px] font-black uppercase tracking-wider text-neutral-400 whitespace-nowrap"
+                >
                   Staff:
-                </span>
+                </label>
                 <input
+                  id="attendant-input"
                   type="text"
                   placeholder="Attendant on duty..."
                   value={attendantName}
                   onChange={(e) => handleAttendantChange(e.target.value)}
-                  className="bg-transparent text-xs text-white placeholder-neutral-500 outline-none w-full"
+                  className="bg-transparent text-xs font-bold text-white placeholder:text-neutral-500 outline-none w-40 sm:w-48"
                 />
               </div>
             </div>
 
             {loading ? (
-              <div className="text-center py-12 text-amber-500/70 text-xs font-black uppercase tracking-widest animate-pulse">
-                Loading Active Orders...
+              <div className="text-center py-12 text-neutral-400 text-xs font-bold uppercase tracking-widest bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl">
+                Loading live orders...
               </div>
             ) : orders.length === 0 ? (
-              <div className="text-center py-12 bg-[#0b0c12] border border-neutral-800 rounded-2xl text-neutral-500 text-xs font-bold uppercase tracking-widest">
-                No orders registered yet
+              <div className="bg-white/[0.03] backdrop-blur-2xl border border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.45)] rounded-3xl p-12 text-center">
+                <p className="text-neutral-400 text-xs font-black uppercase tracking-widest">
+                  NO ORDERS REGISTERED YET
+                </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {orders.map((order) => {
+                  const statusUpper = (order.status || "Pending").toUpperCase();
+                  const isCompleted = order.status === "Completed";
+                  const isCancelled = order.status === "Cancelled";
                   const isWalkout = order.status === "Unpaid Walkout";
+
+                  const badgeStyle = isCompleted
+                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/35"
+                    : isCancelled
+                    ? "bg-neutral-500/20 text-neutral-300 border-neutral-400/30"
+                    : isWalkout
+                    ? "bg-rose-500/15 text-rose-300 border-rose-400/35"
+                    : "bg-amber-500/15 text-amber-300 border-amber-400/35";
 
                   return (
                     <div
                       key={order.id}
-                      className={`bg-[#0b0c12] border p-4 rounded-2xl flex flex-col justify-between shadow-xl transition-all ${
-                        isWalkout
-                          ? "border-rose-500/60"
-                          : "border-neutral-800 hover:border-amber-500/50"
-                      }`}
+                      className="bg-white/[0.04] hover:bg-white/[0.06] backdrop-blur-2xl border border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)] rounded-3xl p-5 flex flex-col justify-between gap-4 transition-all"
                     >
-                      <div>
-                        <div className="flex items-center justify-between mb-2.5 gap-2">
-                          <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">
-                            Table #{order.table_number || "1"}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="bg-amber-500/15 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider">
+                            TABLE #{order.table_number || "1"}
                           </span>
 
                           <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => printOrderReceipt(order)}
-                              title="Print Receipt"
-                              className="bg-[#12141e] hover:bg-neutral-800 text-neutral-300 hover:text-amber-400 border border-neutral-700 px-2 py-0.5 rounded-md text-[9px] font-black uppercase transition-all"
+                              className="bg-white/[0.05] hover:bg-white/[0.12] text-neutral-200 border border-white/10 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all"
                             >
                               🖨️ Receipt
                             </button>
-
                             <span
-                              className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${
-                                order.status === "Completed"
-                                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                  : order.status === "Cancelled" || isWalkout
-                                  ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-                                  : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                              }`}
+                              className={`px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider border ${badgeStyle}`}
                             >
-                              {order.status || "Pending"}
+                              {statusUpper}
                             </span>
                           </div>
                         </div>
 
-                        {/* Order & Staff Accountability Info */}
-                        <div className="bg-[#12141e] border border-neutral-800/90 rounded-xl p-2.5 mb-3 text-[11px] space-y-1">
+                        <div className="bg-black/25 border border-white/10 rounded-2xl p-3 space-y-1 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-neutral-400 text-[10px] uppercase font-bold">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
                               Attendant:
                             </span>
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-amber-300 font-semibold truncate">
-                                {order.handled_by || attendantName.trim() || "Unassigned"}
-                              </span>
-                              {!order.handled_by && (
-                                <button
-                                  type="button"
-                                  onClick={() => assignOrderAttendant(order.id)}
-                                  className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0"
-                                >
-                                  Assign
-                                </button>
-                              )}
-                            </div>
+                            {order.handled_by ? (
+                              <span className="font-bold text-amber-300">{order.handled_by}</span>
+                            ) : (
+                              <button
+                                onClick={() => assignOrderAttendant(order.id)}
+                                className="text-[10px] font-black uppercase text-amber-300 hover:underline"
+                              >
+                                + Assign Me
+                              </button>
+                            )}
                           </div>
-
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-800/60 text-[10px] text-neutral-500 font-mono">
-                            <span>
-                              Ref:{" "}
-                              {order.device_session_id
-                                ? order.device_session_id.slice(-8)
-                                : order.id.slice(0, 8)}
-                            </span>
+                          <div className="flex items-center justify-between text-[10px] text-neutral-400">
+                            <span>Ref: {order.id.slice(0, 8)}</span>
                             <span>
                               {order.created_at
                                 ? new Date(order.created_at).toLocaleTimeString([], {
@@ -1126,63 +1119,68 @@ export default function AdminDashboard() {
                                 : ""}
                             </span>
                           </div>
+                          {(order.customer_name || order.customer_phone) && (
+                            <div className="text-[11px] text-neutral-300 pt-1 border-t border-white/10">
+                              Guest: {order.customer_name || "N/A"}
+                              {order.customer_phone ? ` • ${order.customer_phone}` : ""}
+                            </div>
+                          )}
                         </div>
 
-                        <div className="space-y-1.5 mb-3 max-h-32 overflow-y-auto pr-1">
-                          {order.items?.map((item, idx) => (
-                            <div key={idx} className="flex items-center justify-between text-xs">
-                              <span className="text-neutral-200 truncate">
-                                <strong className="text-amber-400 font-bold mr-1.5">
-                                  {item.quantity}x
-                                </strong>
-                                {item.title}
+                        <div className="space-y-1.5 border-t border-white/10 pt-2.5">
+                          {(order.items || []).map((item, idx) => (
+                            <div
+                              key={`${order.id}-${item.id || idx}`}
+                              className="flex items-center justify-between text-xs"
+                            >
+                              <span className="text-neutral-200 font-semibold">
+                                <strong className="text-amber-300">{item.quantity}x</strong>{" "}
+                                {item.title || "Item"}
                               </span>
-                              <span className="text-neutral-400 font-mono text-[11px] shrink-0 ml-2">
-                                ₦{(item.price || 0).toLocaleString()}
+                              <span className="text-neutral-300 font-bold">
+                                ₦{((item.price || 0) * (item.quantity || 1)).toLocaleString()}
                               </span>
                             </div>
                           ))}
                         </div>
+                      </div>
 
-                        <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between">
-                          <span className="text-[10px] font-black uppercase text-neutral-400">
+                      <div className="space-y-3 border-t border-white/10 pt-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-neutral-400">
                             Total
                           </span>
-                          <span className="font-black text-amber-400 text-base font-mono">
+                          <span className="text-lg font-black text-amber-300">
                             ₦{(order.total_price || 0).toLocaleString()}
                           </span>
                         </div>
-                      </div>
 
-                      <div className="grid grid-cols-4 gap-1.5 mt-4 pt-3 border-t border-neutral-800/80">
-                        <button
-                          onClick={() => updateOrderStatus(order.id, "Cancelled")}
-                          className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
-                        >
-                          Cancel
-                        </button>
-
-                        <button
-                          onClick={() => updateOrderStatus(order.id, "Unpaid Walkout")}
-                          title="Flag as Unpaid Walkout"
-                          className="bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-500/40 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
-                        >
-                          Walkout
-                        </button>
-
-                        <button
-                          onClick={() => handleDeleteOrder(order.id)}
-                          className="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
-                        >
-                          Delete
-                        </button>
-
-                        <button
-                          onClick={() => updateOrderStatus(order.id, "Completed")}
-                          className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all"
-                        >
-                          Done
-                        </button>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          <button
+                            onClick={() => updateOrderStatus(order.id, "Cancelled")}
+                            className="bg-white/[0.04] hover:bg-white/[0.1] text-neutral-300 border border-white/10 py-2 rounded-xl text-[10px] font-black uppercase transition-all"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() => updateOrderStatus(order.id, "Unpaid Walkout")}
+                            className="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/25 py-2 rounded-xl text-[10px] font-black uppercase transition-all"
+                          >
+                            Walkout
+                          </button>
+                          <button
+                            onClick={() => handleDeleteOrder(order.id)}
+                            className="bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 border border-rose-400/20 py-2 rounded-xl text-[10px] font-black uppercase transition-all"
+                          >
+                            Delete
+                          </button>
+                          <button
+                            onClick={() => updateOrderStatus(order.id, "Completed")}
+                            className="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/35 py-2 rounded-xl text-[10px] font-black uppercase transition-all"
+                          >
+                            Done
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -1194,181 +1192,175 @@ export default function AdminDashboard() {
 
         {activeTab === "menu" && (
           <div className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
-                MENU ITEMS
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-sm font-black uppercase tracking-wider text-amber-300">
+                MENU CATALOG ({menuItems.length})
               </h2>
-
               <button
                 onClick={openAddModal}
-                className="bg-amber-500 hover:bg-amber-400 text-black px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all w-full sm:w-auto"
+                className="bg-amber-500/90 hover:bg-amber-400 text-black px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider shadow-[0_6px_20px_rgba(245,158,11,0.28)] transition-all"
               >
                 + Add New Item
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {menuItems.map((item) => {
-                const isAvailable = item.is_available !== false;
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`bg-[#0b0c12] border p-4 rounded-2xl flex flex-col justify-between shadow-xl group transition-all ${
-                      isAvailable
-                        ? "border-neutral-800 hover:border-amber-500/50"
-                        : "border-rose-500/30 opacity-80"
-                    }`}
-                  >
-                    <div>
-                      <div className="relative mb-3">
-                        {item.image_url ? (
+            {menuItems.length === 0 ? (
+              <div className="bg-white/[0.03] backdrop-blur-2xl border border-white/10 rounded-3xl p-12 text-center text-xs font-black uppercase tracking-widest text-neutral-400">
+                No menu items added yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {menuItems.map((item) => {
+                  const isAvailable = item.is_available !== false;
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white/[0.04] hover:bg-white/[0.06] backdrop-blur-2xl border border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)] rounded-3xl overflow-hidden flex flex-col justify-between transition-all"
+                    >
+                      <div>
+                        {item.image_url && (
                           <img
                             src={item.image_url}
                             alt={item.title}
-                            className={`w-full h-36 rounded-xl object-cover border border-neutral-800 ${
-                              !isAvailable ? "grayscale" : ""
-                            }`}
+                            className="w-full h-40 object-cover border-b border-white/10"
                           />
-                        ) : (
-                          <div className="w-full h-36 rounded-xl bg-[#12141e] border border-neutral-800 flex items-center justify-center text-3xl">
-                            🍽️
-                          </div>
                         )}
+                        <div className="p-4 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25">
+                              {item.category || "Restaurant"}
+                            </span>
+                            <button
+                              onClick={() => toggleItemAvailability(item)}
+                              className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border transition-all ${
+                                isAvailable
+                                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+                                  : "bg-rose-500/15 text-rose-300 border-rose-400/30"
+                              }`}
+                            >
+                              {isAvailable ? "🟢 In Stock" : "🔴 Sold Out"}
+                            </button>
+                          </div>
 
+                          <div className="flex items-baseline justify-between gap-2">
+                            <h3 className="font-black text-sm text-white">{item.title}</h3>
+                            <span className="font-black text-sm text-amber-300">
+                              ₦{(item.price || 0).toLocaleString()}
+                            </span>
+                          </div>
+
+                          {item.description && (
+                            <p className="text-xs text-neutral-400 line-clamp-2">
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="px-4 pb-4 flex items-center gap-2">
                         <button
-                          onClick={() => toggleItemAvailability(item)}
-                          className={`absolute top-2 right-2 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase shadow-lg border backdrop-blur-md transition-all ${
-                            isAvailable
-                              ? "bg-emerald-950/90 text-emerald-400 border-emerald-500/40 hover:bg-emerald-900"
-                              : "bg-rose-950/90 text-rose-400 border-rose-500/40 hover:bg-rose-900"
-                          }`}
+                          onClick={() => openEditModal(item)}
+                          className="flex-1 bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 py-2 rounded-xl text-[11px] font-black uppercase transition-all"
                         >
-                          {isAvailable ? "🟢 In Stock" : "🔴 Sold Out"}
+                          ✏️ Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeleteMenuItem(item)}
+                          className="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/25 px-3.5 py-2 rounded-xl text-[11px] font-black uppercase transition-all"
+                        >
+                          Delete
                         </button>
                       </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-bold text-sm text-white truncate">
-                          {item.title}
-                        </h3>
-                        <span className="text-[9px] font-black uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-md shrink-0">
-                          {item.category || "Restaurant"}
-                        </span>
-                      </div>
-
-                      <p className="font-black text-amber-400 text-base mt-2 font-mono">
-                        ₦{(item.price || 0).toLocaleString()}
-                      </p>
                     </div>
-
-                    <div className="flex items-center gap-2 mt-4 pt-3 border-t border-neutral-800/80">
-                      <button
-                        onClick={() => openEditModal(item)}
-                        className="flex-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 py-1.5 rounded-lg text-[11px] font-black uppercase"
-                      >
-                        ✏️ Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteMenuItem(item)}
-                        className="flex-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 py-1.5 rounded-lg text-[11px] font-black uppercase"
-                      >
-                        🗑️ Delete
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === "qrcodes" && (
-          <div className="space-y-6 max-w-2xl mx-auto text-center">
+          <div className="bg-white/[0.04] backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-3xl p-6 max-w-xl mx-auto text-center space-y-5">
             <div>
-              <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
-                DYNAMIC TABLE QR CODE GENERATOR
+              <h2 className="text-base font-black uppercase tracking-wider text-amber-300">
+                TABLE QR CODE GENERATOR
               </h2>
+              <p className="text-xs text-neutral-400 mt-1">
+                Select a table number to preview and download its menu QR code
+              </p>
             </div>
 
-            <div className="flex items-center justify-center flex-wrap gap-2">
-              {Array.from({ length: 20 }, (_, i) => i + 1).map((tableNum) => (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {Array.from({ length: 20 }, (_, idx) => idx + 1).map((tableNum) => (
                 <button
                   key={tableNum}
                   onClick={() => setSelectedTable(tableNum)}
-                  className={`w-10 h-10 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-center border ${
+                  className={`w-9 h-9 rounded-xl text-xs font-black transition-all ${
                     selectedTable === tableNum
-                      ? "bg-amber-500 text-black border-amber-400 scale-105"
-                      : "bg-[#0b0c12] text-neutral-400 border-neutral-800"
+                      ? "bg-amber-500 text-black shadow-[0_0_16px_rgba(245,158,11,0.35)]"
+                      : "bg-white/[0.04] hover:bg-white/[0.1] text-neutral-300 border border-white/10"
                   }`}
                 >
-                  #{tableNum}
+                  {tableNum}
                 </button>
               ))}
             </div>
 
-            <div className="bg-[#0b0c12] border border-amber-500/30 p-6 rounded-2xl flex flex-col items-center shadow-xl space-y-4">
-              <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">
-                TABLE #{selectedTable}
-              </span>
+            <div className="bg-black/35 border border-white/10 rounded-2xl p-5 inline-flex flex-col items-center gap-3">
+              <img
+                src={currentQrUrl}
+                alt={`QR Code for Table ${selectedTable}`}
+                className="w-52 h-52 rounded-xl"
+              />
+              <p className="text-xs font-black uppercase tracking-wider text-amber-300">
+                Table #{selectedTable} — {baseUrl}/menu/{selectedTable}
+              </p>
+            </div>
 
-              <div className="p-3 bg-[#030406] rounded-2xl border border-neutral-800">
-                <img
-                  src={currentQrUrl}
-                  alt={`Table ${selectedTable} QR`}
-                  className="w-48 h-48 rounded-xl object-contain"
-                />
-              </div>
-
-              <div className="flex items-center gap-2.5 flex-wrap justify-center pt-2">
-                <button
-                  onClick={() => downloadQrCode("png")}
-                  className="bg-amber-500 text-black px-3.5 py-2 rounded-xl text-xs font-black uppercase shadow-md"
-                >
-                  ⬇️ JPG
-                </button>
-                <button
-                  onClick={() => downloadQrCode("svg")}
-                  className="bg-[#12141e] text-amber-400 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs font-black uppercase shadow-md"
-                >
-                  ⬇️ SVG
-                </button>
-              </div>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={() => downloadQrCode("png")}
+                className="bg-amber-500/90 hover:bg-amber-400 text-black px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-[0_6px_20px_rgba(245,158,11,0.25)] transition-all"
+              >
+                ⬇️ Download JPG
+              </button>
+              <button
+                onClick={() => downloadQrCode("svg")}
+                className="bg-white/[0.05] hover:bg-white/[0.1] backdrop-blur-md text-amber-300 border border-amber-400/25 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+              >
+                ⬇️ Download SVG
+              </button>
             </div>
           </div>
         )}
       </main>
 
+      {/* Glassmorphic Add / Edit Menu Item Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
-          <div className="bg-[#0b0c12] border border-amber-500/40 p-5 rounded-2xl w-full max-w-lg shadow-2xl space-y-4 my-auto">
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
-              <h3 className="text-sm font-black text-amber-400 uppercase tracking-wide">
-                {editingItem ? "Edit Menu Item" : "Add New Menu Item"}
-              </h3>
-              <button onClick={closeModal} className="text-neutral-400 hover:text-white text-base">
-                ✕
-              </button>
-            </div>
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0e1018]/90 backdrop-blur-2xl border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.1)] rounded-3xl p-6 w-full max-w-md space-y-4">
+            <h3 className="text-sm font-black uppercase tracking-wider text-amber-300">
+              {editingItem ? "Edit Menu Item" : "Add New Menu Item"}
+            </h3>
 
             <form onSubmit={handleSaveMenuItem} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                    Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
-                  />
-                </div>
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-neutral-400 mb-1">
+                  Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.title}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
+                  className="w-full bg-white/[0.04] border border-white/10 focus:border-amber-400/60 rounded-xl px-3 py-2 text-xs text-white outline-none transition-all"
+                />
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                    Price (₦) *
+                  <label className="block text-[11px] font-bold uppercase text-neutral-400 mb-1">
+                    Price (₦)
                   </label>
                   <input
                     type="number"
@@ -1376,99 +1368,89 @@ export default function AdminDashboard() {
                     min="0"
                     step="any"
                     value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
+                    onChange={(e) => setFormData((prev) => ({ ...prev, price: e.target.value }))}
+                    className="w-full bg-white/[0.04] border border-white/10 focus:border-amber-400/60 rounded-xl px-3 py-2 text-xs text-white outline-none transition-all"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                    Category *
+                  <label className="block text-[11px] font-bold uppercase text-neutral-400 mb-1">
+                    Category
                   </label>
                   <select
                     value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
+                    onChange={(e) => setFormData((prev) => ({ ...prev, category: e.target.value }))}
+                    className="w-full bg-[#121520] border border-white/10 focus:border-amber-400/60 rounded-xl px-3 py-2 text-xs text-white outline-none transition-all"
                   >
                     <option value="Restaurant">Restaurant</option>
                     <option value="Bar">Bar</option>
                     <option value="Hotel">Hotel</option>
                   </select>
                 </div>
-
-                <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                    Stock Status
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData({ ...formData, is_available: !formData.is_available })
-                    }
-                    className={`w-full rounded-xl p-2.5 text-xs font-black uppercase border transition-all ${
-                      formData.is_available
-                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/40"
-                        : "bg-rose-500/10 text-rose-400 border-rose-500/40"
-                    }`}
-                  >
-                    {formData.is_available ? "🟢 In Stock" : "🔴 Sold Out"}
-                  </button>
-                </div>
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                  Upload Item Photo
+                <label className="block text-[11px] font-bold uppercase text-neutral-400 mb-1">
+                  Photo
                 </label>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleImageUpload}
-                  disabled={uploadingImage}
-                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2 text-xs text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-black file:font-black file:text-[10px] file:uppercase hover:file:bg-amber-400 cursor-pointer"
+                  className="w-full text-xs text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border file:border-white/15 file:text-xs file:font-bold file:bg-white/[0.06] file:text-amber-300 hover:file:bg-white/[0.12]"
                 />
                 {uploadingImage && (
-                  <p className="text-[10px] font-bold text-amber-400 mt-1.5 animate-pulse">
-                    Uploading photo to Supabase Storage...
-                  </p>
+                  <p className="text-[11px] text-amber-300 mt-1">Uploading image...</p>
                 )}
-              </div>
-
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block mb-1">
-                  Image URL (Auto-filled on upload or paste link)
-                </label>
-                <input
-                  type="url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  className="w-full bg-[#12141e] border border-neutral-800 rounded-xl p-2.5 text-xs text-white outline-none focus:border-amber-500"
-                />
                 {formData.image_url && (
                   <img
                     src={formData.image_url}
                     alt="Preview"
-                    className="w-full h-28 object-cover rounded-xl border border-neutral-800 mt-2"
+                    className="mt-2 w-full h-28 object-cover rounded-xl border border-white/10"
                   />
                 )}
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-neutral-400 mb-1">
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={formData.description}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, description: e.target.value }))
+                  }
+                  className="w-full bg-white/[0.04] border border-white/10 focus:border-amber-400/60 rounded-xl px-3 py-2 text-xs text-white outline-none transition-all"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-neutral-200 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={formData.is_available}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, is_available: e.target.checked }))
+                  }
+                  className="rounded accent-amber-500"
+                />
+                Available for ordering
+              </label>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="flex-1 bg-neutral-800 text-neutral-300 py-2.5 rounded-xl text-xs font-black uppercase"
+                  className="bg-white/[0.05] hover:bg-white/[0.1] text-neutral-300 border border-white/10 px-4 py-2 rounded-xl text-xs font-black uppercase transition-all"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || uploadingImage}
-                  className="flex-1 bg-amber-500 disabled:opacity-50 text-black py-2.5 rounded-xl text-xs font-black uppercase tracking-wider"
+                  className="bg-amber-500/90 hover:bg-amber-400 text-black px-4 py-2 rounded-xl text-xs font-black uppercase transition-all"
                 >
-                  {uploadingImage ? "Uploading..." : isSubmitting ? "Saving..." : "Save Item"}
+                  {isSubmitting ? "Saving..." : "Save Item"}
                 </button>
               </div>
             </form>
