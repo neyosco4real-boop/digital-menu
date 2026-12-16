@@ -903,40 +903,40 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* Glassmorphic Navigation Tabs */}
+      {/* Responsive Glassmorphic Navigation Tabs (no awkward edge clipping on narrow screens) */}
       <div className="max-w-6xl mx-auto px-4 md:px-8 mt-5">
-        <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5 overflow-x-auto">
+        <div className="grid grid-cols-3 sm:inline-flex items-center gap-1.5 sm:gap-2.5 border-b border-white/10 pb-3.5 w-full sm:w-auto">
           <button
             onClick={() => setActiveTab("orders")}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
+            className={`px-2.5 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase whitespace-nowrap text-center transition-all ${
               activeTab === "orders"
                 ? "bg-amber-500/95 text-black shadow-[0_0_20px_rgba(245,158,11,0.35)]"
                 : "bg-white/[0.04] hover:bg-white/[0.08] backdrop-blur-md text-neutral-300 border border-white/10"
             }`}
           >
-            📋 Live Orders ({orders.filter((o) => isOpenOrderStatus(o.status)).length})
+            📋 Orders ({orders.filter((o) => isOpenOrderStatus(o.status)).length})
           </button>
 
           <button
             onClick={() => setActiveTab("menu")}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
+            className={`px-2.5 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase whitespace-nowrap text-center transition-all ${
               activeTab === "menu"
                 ? "bg-amber-500/95 text-black shadow-[0_0_20px_rgba(245,158,11,0.35)]"
                 : "bg-white/[0.04] hover:bg-white/[0.08] backdrop-blur-md text-neutral-300 border border-white/10"
             }`}
           >
-            🍽️ Menu Items ({menuItems.length})
+            🍽️ Menu ({menuItems.length})
           </button>
 
           <button
             onClick={() => setActiveTab("qrcodes")}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
+            className={`px-2.5 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase whitespace-nowrap text-center transition-all ${
               activeTab === "qrcodes"
                 ? "bg-amber-500/95 text-black shadow-[0_0_20px_rgba(245,158,11,0.35)]"
                 : "bg-white/[0.04] hover:bg-white/[0.08] backdrop-blur-md text-neutral-300 border border-white/10"
             }`}
           >
-            📱 QR Generator
+            📱 QR Codes
           </button>
         </div>
       </div>
@@ -948,7 +948,7 @@ export default function AdminDashboard() {
             <div className="bg-white/[0.04] backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-3xl p-4 md:p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3.5">
                 <div>
-                  <h2 className="text-sm font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
                     <span>💰</span>
                     <span>DAILY REVENUE SUMMARY (8:00 AM – 8:00 AM SHIFT)</span>
                   </h2>
@@ -963,49 +963,53 @@ export default function AdminDashboard() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-emerald-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90">
+                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-300/90">
                     Today&apos;s Revenue
                   </p>
-                  <p className="text-2xl font-black text-emerald-400 mt-1.5">
+                  <p className="text-xl sm:text-2xl font-black text-emerald-400 mt-1.5">
                     ₦{todaysRevenue.toLocaleString()}
                   </p>
-                  <p className="text-[11px] text-neutral-400 mt-1">
+                  <p className="text-[10px] sm:text-[11px] text-neutral-400 mt-1">
                     From {todaysLedgerEntries.length} completed (8am–8am)
                   </p>
                 </div>
 
                 <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-amber-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">
+                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-300/90">
                     Pending Today
                   </p>
-                  <p className="text-2xl font-black text-amber-400 mt-1.5">
+                  <p className="text-xl sm:text-2xl font-black text-amber-400 mt-1.5">
                     ₦{todaysPendingValue.toLocaleString()}
                   </p>
-                  <p className="text-[11px] text-neutral-400 mt-1">
+                  <p className="text-[10px] sm:text-[11px] text-neutral-400 mt-1">
                     {todaysPendingOrders.length} active orders
                   </p>
                 </div>
 
                 <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-rose-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-rose-300/90">
+                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-300/90">
                     Walkouts Today
                   </p>
-                  <p className="text-2xl font-black text-rose-400 mt-1.5">
+                  <p className="text-xl sm:text-2xl font-black text-rose-400 mt-1.5">
                     {todaysWalkoutOrders.length}
                   </p>
-                  <p className="text-[11px] text-neutral-400 mt-1">Of {todaysOrders.length} in current shift</p>
+                  <p className="text-[10px] sm:text-[11px] text-neutral-400 mt-1">
+                    Of {todaysOrders.length} in current shift
+                  </p>
                 </div>
 
                 <div className="bg-white/[0.03] hover:bg-white/[0.05] backdrop-blur-xl rounded-2xl p-4 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-300">
+                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-neutral-300">
                     All-Time Revenue
                   </p>
-                  <p className="text-2xl font-black text-amber-300 mt-1.5">
+                  <p className="text-xl sm:text-2xl font-black text-amber-300 mt-1.5">
                     ₦{allTimeCompletedRevenue.toLocaleString()}
                   </p>
-                  <p className="text-[11px] text-neutral-400 mt-1">Tamper-proof ledger total</p>
+                  <p className="text-[10px] sm:text-[11px] text-neutral-400 mt-1">
+                    Tamper-proof ledger total
+                  </p>
                 </div>
               </div>
 

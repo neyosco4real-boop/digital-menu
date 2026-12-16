@@ -140,27 +140,27 @@ export default function CustomerMenuPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#020203] text-white font-sans selection:bg-amber-500/30 pb-32 relative overflow-hidden">
-      {/* Background Ambient Glows - Positioned to Avoid Overflow */}
+    <div className="min-h-screen bg-[radial-gradient(circle_at_15%_10%,rgba(245,158,11,0.16),transparent_38%),radial-gradient(circle_at_85%_20%,rgba(16,185,129,0.08),transparent_42%),linear-gradient(180deg,#08090e_0%,#020203_100%)] text-white font-sans selection:bg-amber-500/30 pb-32 relative overflow-x-hidden tabular-nums">
+      {/* Background Ambient Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-amber-500/10 rounded-full blur-[140px]" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[520px] h-[300px] bg-amber-500/12 rounded-full blur-[140px]" />
       </div>
 
       {/* Success Notification Banner */}
       {orderSuccess && (
-        <div className="fixed top-4 left-4 right-4 max-w-md mx-auto z-50 bg-emerald-500 text-black font-black text-xs uppercase tracking-widest text-center py-3 px-6 rounded-2xl shadow-xl">
+        <div className="fixed top-4 left-4 right-4 max-w-md mx-auto z-50 bg-emerald-400/95 backdrop-blur-xl text-black font-black text-xs uppercase tracking-widest text-center py-3 px-6 rounded-2xl shadow-[0_12px_32px_rgba(16,185,129,0.35)] border border-white/25">
           ✨ Order Sent for Table / Suite #{tableNumber}!
         </div>
       )}
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 pt-6">
+      <div className="relative z-10 max-w-5xl mx-auto px-3.5 sm:px-4 pt-6">
         {/* Top Table / VIP Suite Badge */}
         <div className="flex items-center justify-between mb-6">
-          <span className="bg-[#0e0f17] text-amber-400 border border-amber-500/30 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+          <span className="bg-white/[0.04] backdrop-blur-xl text-amber-300 border border-amber-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
             Table / Suite #{tableNumber}
           </span>
-          <span className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">
+          <span className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-400">
             Exclusive Dining
           </span>
         </div>
@@ -175,17 +175,17 @@ export default function CustomerMenuPage() {
           </h1>
         </div>
 
-        {/* Category Navigation Bar */}
-        <div className="flex items-center justify-between gap-3 overflow-x-auto pb-3 pr-4 no-scrollbar">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        {/* Glassmorphic Category & Search Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`px-4 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all duration-200 shrink-0 border ${
+                className={`px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all duration-200 shrink-0 border backdrop-blur-xl ${
                   activeCategory.toLowerCase() === cat.toLowerCase()
-                    ? "bg-amber-500 text-black border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.4)]"
-                    : "bg-[#0b0c12] text-neutral-400 border-neutral-800 hover:border-neutral-700 hover:text-white"
+                    ? "bg-amber-500/95 text-black border-amber-300/60 shadow-[0_0_18px_rgba(245,158,11,0.38)]"
+                    : "bg-white/[0.04] text-neutral-300 border-white/10 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
                 }`}
               >
                 {cat}
@@ -193,16 +193,16 @@ export default function CustomerMenuPage() {
             ))}
           </div>
 
-          <div className="shrink-0 ml-auto pl-2">
+          <div className="shrink-0 ml-auto">
             {isSearchOpen ? (
-              <div className="flex items-center gap-2 bg-[#0b0c12] border border-amber-500/60 rounded-2xl px-3 py-1.5 w-40 sm:w-56">
+              <div className="flex items-center gap-2 bg-white/[0.05] backdrop-blur-xl border border-amber-400/45 rounded-2xl px-3 py-1.5 w-36 sm:w-56 shadow-lg">
                 <span className="text-amber-400 text-xs">🔍</span>
                 <input
                   type="text"
                   placeholder="Search item..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="bg-transparent text-xs text-white placeholder-neutral-500 outline-none w-full font-medium"
+                  className="bg-transparent text-xs text-white placeholder-neutral-400 outline-none w-full font-medium"
                   autoFocus
                 />
                 <button
@@ -218,7 +218,7 @@ export default function CustomerMenuPage() {
             ) : (
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="bg-[#0b0c12] border border-neutral-800 hover:border-amber-500/50 px-3.5 py-2 rounded-2xl text-neutral-300 hover:text-amber-400 transition-all flex items-center gap-2 text-[11px] font-black uppercase tracking-wider"
+                className="bg-white/[0.04] hover:bg-white/[0.08] backdrop-blur-xl border border-white/10 hover:border-amber-400/40 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl text-neutral-300 hover:text-amber-300 transition-all flex items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider"
               >
                 <span>🔍</span>
                 <span className="hidden sm:inline">Search</span>
@@ -227,14 +227,14 @@ export default function CustomerMenuPage() {
           </div>
         </div>
 
-        {/* 2-Column Luxury Grid */}
+        {/* 2-Column Glassmorphic Luxury Grid */}
         <div className="mt-4">
           {loading ? (
-            <div className="text-center py-20 text-amber-400/80 text-xs font-black uppercase tracking-[0.3em] animate-pulse">
+            <div className="text-center py-20 bg-white/[0.03] backdrop-blur-2xl border border-white/10 rounded-3xl text-amber-300/90 text-xs font-black uppercase tracking-[0.3em] animate-pulse">
               Curating Luxury Experience...
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="text-center py-16 bg-[#0a0b10] border border-neutral-800/80 rounded-3xl text-neutral-500 text-xs font-bold uppercase tracking-widest">
+            <div className="text-center py-16 bg-white/[0.03] backdrop-blur-2xl border border-white/10 rounded-3xl text-neutral-400 text-xs font-bold uppercase tracking-widest">
               No items available in this selection
             </div>
           ) : (
@@ -245,14 +245,14 @@ export default function CustomerMenuPage() {
                 return (
                   <div
                     key={item.id}
-                    className={`bg-[#090a0f] border p-3 rounded-3xl flex flex-col justify-between shadow-xl transition-all duration-300 overflow-hidden ${
+                    className={`bg-white/[0.04] backdrop-blur-2xl border p-3 rounded-3xl flex flex-col justify-between shadow-[0_16px_38px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)] transition-all duration-300 overflow-hidden ${
                       isSoldOut
-                        ? "border-rose-500/25 opacity-75"
-                        : "border-neutral-800 hover:border-amber-500/40"
+                        ? "border-rose-400/25 opacity-75"
+                        : "border-white/10 hover:bg-white/[0.06] hover:border-amber-400/35"
                     }`}
                   >
                     <div>
-                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl mb-2.5 border border-neutral-800/80 bg-[#10121a]">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl mb-2.5 border border-white/10 bg-black/35">
                         {item.image_url ? (
                           <img
                             src={item.image_url}
@@ -272,7 +272,7 @@ export default function CustomerMenuPage() {
                         )}
 
                         {isSoldOut && (
-                          <span className="absolute top-2 left-2 bg-rose-950/95 text-rose-400 border border-rose-500/50 px-2.5 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider shadow-lg backdrop-blur-sm">
+                          <span className="absolute top-2 left-2 bg-rose-950/90 text-rose-300 border border-rose-400/40 px-2.5 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider shadow-lg backdrop-blur-md">
                             Sold Out
                           </span>
                         )}
@@ -288,10 +288,10 @@ export default function CustomerMenuPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-1 mt-3 pt-2.5 border-t border-neutral-800/60">
+                    <div className="flex items-center justify-between gap-1 mt-3 pt-2.5 border-t border-white/10">
                       <p
                         className={`font-black text-xs sm:text-sm font-mono tracking-tight truncate ${
-                          isSoldOut ? "text-neutral-500 line-through" : "text-amber-400"
+                          isSoldOut ? "text-neutral-500 line-through" : "text-amber-300"
                         }`}
                       >
                         ₦{(item.price || 0).toLocaleString()}
@@ -302,8 +302,8 @@ export default function CustomerMenuPage() {
                         onClick={() => addToCart(item)}
                         className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 shrink-0 ${
                           isSoldOut
-                            ? "bg-neutral-900 text-neutral-500 border border-neutral-800 cursor-not-allowed"
-                            : "bg-amber-500 hover:bg-amber-400 text-black active:scale-95"
+                            ? "bg-white/[0.03] text-neutral-500 border border-white/10 cursor-not-allowed"
+                            : "bg-amber-500/95 hover:bg-amber-400 text-black shadow-[0_4px_14px_rgba(245,158,11,0.25)] active:scale-95"
                         }`}
                       >
                         {isSoldOut ? "Sold Out" : "+ Add"}
@@ -317,9 +317,9 @@ export default function CustomerMenuPage() {
         </div>
       </div>
 
-      {/* Floating Order Bar */}
+      {/* Glassmorphic Floating Order Bar */}
       {cart.length > 0 && (
-        <div className="fixed bottom-6 left-4 right-4 max-w-lg mx-auto z-40 bg-[#090a0f] border border-amber-500/50 p-3.5 rounded-3xl shadow-2xl flex items-center justify-between gap-4">
+        <div className="fixed bottom-6 left-4 right-4 max-w-lg mx-auto z-40 bg-[#0b0c12]/80 backdrop-blur-2xl border border-amber-400/40 shadow-[0_20px_50px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.1)] p-3.5 rounded-3xl flex items-center justify-between gap-4">
           <div className="pl-1">
             <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400 block">
               {cart.reduce((a, b) => a + b.quantity, 0)} Selected
@@ -332,14 +332,14 @@ export default function CustomerMenuPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setCart([])}
-              className="bg-neutral-900 text-neutral-400 px-3 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider border border-neutral-800"
+              className="bg-white/[0.04] hover:bg-white/[0.08] text-neutral-300 px-3 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider border border-white/10 transition-all"
             >
               Clear
             </button>
             <button
               onClick={handleOrderButtonClick}
               disabled={isSubmitting || cooldownRemaining > 0}
-              className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-black px-5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all duration-200 shadow-[0_0_15px_rgba(245,158,11,0.3)] active:scale-95"
+              className="bg-amber-500/95 hover:bg-amber-400 disabled:opacity-60 text-black px-5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all duration-200 shadow-[0_0_20px_rgba(245,158,11,0.35)] active:scale-95"
             >
               {isSubmitting
                 ? "Sending..."
