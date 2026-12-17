@@ -149,44 +149,48 @@ export default function CustomerMenuPage() {
         </div>
       )}
 
-      {/* Top Hero Banner With Hotel / Dining Background Photo */}
-      <section className="relative w-full min-h-[340px] sm:min-h-[390px] flex items-center justify-center overflow-hidden border-b border-neutral-800/90 bg-[#0b0c12]">
+      {/* Full-Viewport Hero Banner With Hotel / Dining Background Photo */}
+      <section className="relative w-full min-h-[100dvh] flex flex-col justify-between overflow-hidden border-b border-neutral-800/90 bg-[#0b0c12]">
         <img
           src={HERO_IMAGE_URL}
           alt="Hotel, Bar and Restaurant Dining"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
           className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/60 to-[#020203]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[#020203]" />
 
-        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 py-8 text-center">
-          {/* Top Table & Venue Bar */}
-          <div className="flex items-center justify-between gap-2 mb-6 text-left">
-            <span className="bg-[#0e0f17]/90 text-amber-400 border border-amber-500/35 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-              Table / Suite #{tableNumber}
-            </span>
-            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-neutral-300/90">
-              Hotel • Bar • Restaurant
-            </span>
-          </div>
+        {/* Top Table & Venue Bar */}
+        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 pt-6 flex items-center justify-between gap-2">
+          <span className="bg-[#0e0f17]/90 text-amber-400 border border-amber-500/35 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+            Table / Suite #{tableNumber}
+          </span>
+          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-neutral-300/90">
+            Hotel • Bar • Restaurant
+          </span>
+        </div>
 
-          <span className="inline-block bg-black/50 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase tracking-[0.28em] px-4 py-1.5 rounded-full mb-3">
+        {/* Centered Headline & Search */}
+        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 py-10 text-center my-auto">
+          <span className="inline-block bg-black/50 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase tracking-[0.28em] px-4 py-1.5 rounded-full mb-4">
             - THE PRIVÉ COLLECTION •
           </span>
 
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white uppercase">
+          <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white uppercase leading-tight">
             Culinary{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500">
+            <span className="block sm:inline text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500">
               Excellence
             </span>
           </h1>
 
-          <p className="text-xs sm:text-sm text-neutral-200/90 max-w-xl mx-auto mt-2.5 leading-relaxed">
+          <p className="text-xs sm:text-base text-neutral-200/90 max-w-xl mx-auto mt-3.5 leading-relaxed">
             Order directly to your table or suite across our restaurant, bar, and hotel menu.
           </p>
 
           {/* Centered Search Pill Inside Hero */}
-          <div className="mt-6 max-w-md mx-auto">
+          <div className="mt-8 max-w-md mx-auto">
             <div className="flex items-center gap-2 bg-[#090a0f]/90 border border-amber-500/40 focus-within:border-amber-400 rounded-full pl-4 pr-1.5 py-1.5 shadow-2xl">
               <span className="text-amber-400 text-xs">🔍</span>
               <input
@@ -194,6 +198,13 @@ export default function CustomerMenuPage() {
                 placeholder="Search dishes, drinks, or room service..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    document
+                      .getElementById("menu-tabs")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }
+                }}
                 className="bg-transparent text-xs sm:text-sm text-white placeholder-neutral-400 outline-none flex-1 px-1"
               />
               {searchQuery ? (
@@ -205,17 +216,49 @@ export default function CustomerMenuPage() {
                   Clear
                 </button>
               ) : (
-                <span className="bg-amber-500 text-black text-[11px] font-black uppercase tracking-wider px-4 py-2 rounded-full">
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById("menu-tabs")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
+                  className="bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-black uppercase tracking-wider px-4 py-2 rounded-full transition-colors"
+                >
                   Search
-                </span>
+                </button>
               )}
             </div>
           </div>
         </div>
+
+        {/* Bottom Scroll Prompt */}
+        <div className="relative z-10 pb-8 flex justify-center">
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById("menu-tabs")
+                ?.scrollIntoView({ behavior: "smooth" })
+            }
+            aria-label="Scroll down to menu categories"
+            className="flex flex-col items-center gap-2 text-neutral-300/80 hover:text-amber-400 transition-colors"
+          >
+            <div className="w-6 h-10 rounded-full border-2 border-neutral-400/70 flex justify-center pt-2">
+              <span className="w-1 h-2 rounded-full bg-amber-400 animate-bounce" />
+            </div>
+            <span className="text-[9px] font-black uppercase tracking-[0.25em]">
+              Scroll to Menu
+            </span>
+          </button>
+        </div>
       </section>
 
       {/* Category Pill Strip Below Hero (All, Restaurant, Bar, Hotel) */}
-      <div className="sticky top-0 z-30 bg-[#020203]/95 backdrop-blur-md border-b border-neutral-800/80">
+      <div
+        id="menu-tabs"
+        className="sticky top-0 z-30 bg-[#020203]/95 backdrop-blur-md border-b border-neutral-800/80"
+      >
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-2">
           {categories.map((cat) => {
             const isActive = activeCategory.toLowerCase() === cat.toLowerCase();
