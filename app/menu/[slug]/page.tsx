@@ -13,6 +13,33 @@ const ORDER_COOLDOWN_MS = 5000;
 const HERO_IMAGE_URL =
   process.env.NEXT_PUBLIC_HERO_IMAGE_URL || "/images/hero-lounge.jpg";
 
+// Configurable Footer Details (override in Vercel Env Vars per client)
+const VENUE_NAME =
+  process.env.NEXT_PUBLIC_VENUE_NAME || "The Privé Hotel & Lounge";
+const VENUE_TAGLINE =
+  process.env.NEXT_PUBLIC_VENUE_TAGLINE ||
+  "24-Hour Dining, Bar & Suite Service (8:00 AM – 8:00 AM Shift)";
+const HEAD_OFFICE_ADDRESS =
+  process.env.NEXT_PUBLIC_HEAD_OFFICE_ADDRESS ||
+  "Victoria Island / Lagos Island, Lagos, Nigeria";
+const MAP_URL =
+  process.env.NEXT_PUBLIC_MAP_URL ||
+  "https://maps.google.com/?q=Lagos+Island,+Lagos,+Nigeria";
+const SUPPORT_PHONE_PRIMARY =
+  process.env.NEXT_PUBLIC_SUPPORT_PHONE_PRIMARY || "+234 800 000 0000";
+const SUPPORT_PHONE_SECONDARY =
+  process.env.NEXT_PUBLIC_SUPPORT_PHONE_SECONDARY || "";
+const WHATSAPP_NUMBER =
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "2348000000000";
+const WHATSAPP_MESSAGE =
+  process.env.NEXT_PUBLIC_WHATSAPP_MESSAGE ||
+  "Hello, I need assistance with my order.";
+const INSTAGRAM_URL = process.env.NEXT_PUBLIC_INSTAGRAM_URL || "#";
+const TIKTOK_URL = process.env.NEXT_PUBLIC_TIKTOK_URL || "#";
+const X_URL = process.env.NEXT_PUBLIC_X_URL || "#";
+const FACEBOOK_URL = process.env.NEXT_PUBLIC_FACEBOOK_URL || "#";
+const DEVELOPED_BY = process.env.NEXT_PUBLIC_DEVELOPED_BY || "";
+
 interface MenuItem {
   id: string;
   title: string;
@@ -139,6 +166,11 @@ export default function CustomerMenuPage() {
       alert("Failed to send order. Please try again.");
     }
   };
+
+  const cleanPhoneHref = (phone: string) => `tel:${phone.replace(/[^+\d]/g, "")}`;
+  const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, "")}?text=${encodeURIComponent(
+    `${WHATSAPP_MESSAGE} (Table / Suite #${tableNumber})`
+  )}`;
 
   return (
     <div className="min-h-screen bg-[#020203] text-white font-sans selection:bg-amber-500/30 pb-32 overflow-x-hidden">
@@ -377,6 +409,144 @@ export default function CustomerMenuPage() {
           </div>
         )}
       </main>
+
+      {/* Dark High-Contrast Footer */}
+      <footer className="mt-16 border-t border-neutral-800/90 bg-[#07080d] text-neutral-300">
+        <div className="max-w-5xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-2 gap-10">
+          {/* Left Column: Venue Identity, Address & Support */}
+          <div className="space-y-6">
+            <div className="inline-block bg-[#0e0f17] border border-amber-500/30 rounded-2xl px-4 py-3">
+              <p className="text-[10px] font-black uppercase tracking-[0.28em] text-amber-400">
+                THE PRIVÉ COLLECTION
+              </p>
+              <p className="text-sm font-black uppercase tracking-wider text-white mt-0.5">
+                {VENUE_NAME}
+              </p>
+              <p className="text-[11px] text-neutral-400 mt-1">
+                {VENUE_TAGLINE}
+              </p>
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-400/90">
+                Our Head Office Address
+              </h3>
+              <p className="text-sm text-neutral-200 mt-1.5">
+                {HEAD_OFFICE_ADDRESS}
+              </p>
+              <a
+                href={MAP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 mt-2 transition-colors"
+              >
+                <span>View Map</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-400/90">
+                Our Customer Care Line
+              </h3>
+              <div className="flex flex-col gap-1.5 mt-1.5 font-mono text-sm font-bold text-amber-300">
+                <a
+                  href={cleanPhoneHref(SUPPORT_PHONE_PRIMARY)}
+                  className="hover:text-amber-200 transition-colors w-fit"
+                >
+                  {SUPPORT_PHONE_PRIMARY}
+                </a>
+                {SUPPORT_PHONE_SECONDARY && (
+                  <a
+                    href={cleanPhoneHref(SUPPORT_PHONE_SECONDARY)}
+                    className="hover:text-amber-200 transition-colors w-fit"
+                  >
+                    {SUPPORT_PHONE_SECONDARY}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Concierge / WhatsApp & Social Links */}
+          <div className="flex flex-col justify-between space-y-6">
+            <div>
+              <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                Get in Touch
+              </h3>
+              <p className="text-xs sm:text-sm text-neutral-400 mt-2 leading-relaxed max-w-md">
+                Have questions about our menu, dietary options, or suite service? Reach out to our hospitality team directly on WhatsApp.
+              </p>
+
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex items-center justify-center gap-2.5 bg-amber-500 hover:bg-amber-400 text-black font-black text-xs sm:text-sm uppercase tracking-wider px-6 py-3.5 rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.28)] transition-all active:scale-95"
+              >
+                <span>💬</span>
+                <span>Chat on WhatsApp</span>
+              </a>
+            </div>
+
+            {/* Social Links */}
+            <div className="flex items-center gap-3 pt-2">
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="w-10 h-10 rounded-full bg-[#0e0f17] border border-neutral-800 hover:border-amber-500/50 text-neutral-300 hover:text-amber-400 flex items-center justify-center text-xs font-black transition-colors"
+              >
+                IG
+              </a>
+              <a
+                href={TIKTOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="TikTok"
+                className="w-10 h-10 rounded-full bg-[#0e0f17] border border-neutral-800 hover:border-amber-500/50 text-neutral-300 hover:text-amber-400 flex items-center justify-center text-xs font-black transition-colors"
+              >
+                TT
+              </a>
+              <a
+                href={X_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X"
+                className="w-10 h-10 rounded-full bg-[#0e0f17] border border-neutral-800 hover:border-amber-500/50 text-neutral-300 hover:text-amber-400 flex items-center justify-center text-xs font-black transition-colors"
+              >
+                𝕏
+              </a>
+              <a
+                href={FACEBOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="w-10 h-10 rounded-full bg-[#0e0f17] border border-neutral-800 hover:border-amber-500/50 text-neutral-300 hover:text-amber-400 flex items-center justify-center text-xs font-black transition-colors"
+              >
+                f
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Legal & Attribution Strip */}
+        <div className="border-t border-neutral-800/80 bg-[#040407]">
+          <div className="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-400">
+            <p>
+              Copyright © 2026{" "}
+              <span className="text-amber-400 font-semibold">{VENUE_NAME}</span>. All Rights Reserved.
+            </p>
+            {DEVELOPED_BY && (
+              <p>
+                Developed by{" "}
+                <span className="text-amber-400 font-semibold">{DEVELOPED_BY}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      </footer>
 
       {/* Floating Order Bar */}
       {cart.length > 0 && (
