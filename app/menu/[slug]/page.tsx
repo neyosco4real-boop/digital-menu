@@ -173,7 +173,7 @@ export default function CustomerMenuPage() {
   )}`;
 
   return (
-    <div className="min-h-screen bg-[#020203] text-white font-sans selection:bg-amber-500/30 pb-32 overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#020203] text-white font-sans selection:bg-amber-500/30 overflow-x-hidden">
       {/* Success Notification Banner */}
       {orderSuccess && (
         <div className="fixed top-4 left-4 right-4 max-w-md mx-auto z-50 bg-emerald-500 text-black font-black text-xs uppercase tracking-widest text-center py-3 px-6 rounded-2xl shadow-xl">
@@ -313,7 +313,7 @@ export default function CustomerMenuPage() {
       </div>
 
       {/* Menu Items Grid */}
-      <main className="max-w-5xl mx-auto px-4 pt-6">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 pt-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm sm:text-base font-black uppercase tracking-wider text-white border-l-4 border-amber-500 pl-3">
             {activeCategory}
@@ -411,7 +411,7 @@ export default function CustomerMenuPage() {
       </main>
 
       {/* Dark High-Contrast Footer */}
-      <footer className="mt-16 border-t border-neutral-800/90 bg-[#07080d] text-neutral-300">
+      <footer className="mt-auto pt-16 border-t border-neutral-800/90 bg-[#07080d] text-neutral-300">
         <div className="max-w-5xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-2 gap-10">
           {/* Left Column: Venue Identity, Address & Support */}
           <div className="space-y-6">
@@ -532,7 +532,11 @@ export default function CustomerMenuPage() {
         </div>
 
         {/* Bottom Legal & Attribution Strip */}
-        <div className="border-t border-neutral-800/80 bg-[#040407]">
+        <div
+          className={`border-t border-neutral-800/80 bg-[#040407] ${
+            cart.length > 0 ? "pb-24" : ""
+          }`}
+        >
           <div className="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-400">
             <p>
               Copyright © 2026{" "}
